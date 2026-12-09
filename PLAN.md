@@ -18,7 +18,8 @@ Safari → Share → "Add to Home Screen". Runs on one phone at the table, works
 - [ ] **Stage 1 – DM sign-in:** lock DM-only screens (secret notes, monster stats, adventure spoilers) so players holding the phone can't peek
   - Set a PIN on first launch; unlock with the PIN, or with Touch ID (the SE's fingerprint button) / Face ID on other phones (passkey, no server)
   - Auto-lock after a set idle time and when the app is closed; a "player view" that stays open while locked
-  - Forgotten PIN: reset option that clears the lock (data kept, or wiped — to be decided in this stage)
+  - Forgotten PIN: "Erase and reset" removes the lock **and wipes DM data** (keeping data would let anyone bypass the lock); restore from a backup afterwards
+  - 5 wrong PINs → wait 30s, doubling up to 15 min
   - Note: with no server this is a privacy lock against people at the table, not strong security against someone with the phone and technical skill
 - [ ] **Stage 2 – Campaign builder:** campaigns, sessions, locations, NPCs, monsters, encounters, items, notes; saved on-device; export/import backup
 - [ ] **Stage 3 – DM toolkit:** dice roller, initiative/combat tracker (HP, conditions), SRD monster/spell reference, name & loot generators
