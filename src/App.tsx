@@ -1,38 +1,48 @@
-import { useEffect, useState } from 'react'
-
-function isInstalled() {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    // iOS Safari sets this when launched from the home screen
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  )
-}
+import { useStore } from './data/store'
+import { useRoute } from './router'
+import { Backup } from './screens/Backup'
+import { CampaignEdit } from './screens/CampaignEdit'
+import { CampaignHome } from './screens/CampaignHome'
+import { EntityDetail } from './screens/EntityDetail'
+import { EntityEdit } from './screens/EntityEdit'
+import { EntityList } from './screens/EntityList'
+import { Home } from './screens/Home'
 
 export default function App() {
-  const [online, setOnline] = useState(navigator.onLine)
+  const { loaded, error } = useStore()
+  const route = useRoute()
 
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine)
-    window.addEventListener('online', update)
-    window.addEventListener('offline', update)
-    return () => {
-      window.removeEventListener('online', update)
-      window.removeEventListener('offline', update)
-    }
-  }, [])
+  if (!loaded) return <main className="page loading">Loading…</main>
+  if (error) {
+    return (
+      <main className="page">
+        <p className="notice error">
+          Couldn't open the saved data on this phone: {error}. If Safari is in Private Browsing, switch it off and
+          reopen the app.
+        </p>
+      </main>
+    )
+  }
 
-  return (
-    <main className="home">
-      <img className="logo" src={`${import.meta.env.BASE_URL}icon.svg`} alt="" />
-      <h1>DM Companion</h1>
-      <p className="tagline">Your table-side assistant for D&amp;D.</p>
-
-      <ul className="status">
-        <li>{isInstalled() ? '✅ Running from home screen' : '📱 Open in Safari → Share → Add to Home Screen'}</li>
-        <li>{online ? '🌐 Online' : '🛡️ Offline. Still working'}</li>
-      </ul>
-
-      <p className="version">Stage 0 · v{__APP_VERSION__}</p>
-    </main>
-  )
+  // `key` resets form state when moving between two screens of the same type.
+  switch (route.name) {
+    case 'home':
+      return <Home />
+    case 'backup':
+      return <Backup />
+    case 'campaignNew':
+      return <CampaignEdit key="new" />
+    case 'campaign':
+      return <CampaignHome key={route.cid} cid={route.cid} />
+    case 'campaignEdit':
+      return <CampaignEdit key={route.cid} cid={route.cid} />
+    case 'list':
+      return <EntityList key={`${route.cid}/${route.kind}`} cid={route.cid} kind={route.kind} />
+    case 'entityNew':
+      return <EntityEdit key={`${route.cid}/${route.kind}/new`} cid={route.cid} kind={route.kind} />
+    case 'entity':
+      return <EntityDetail key={route.id} cid={route.cid} kind={route.kind} id={route.id} />
+    case 'entityEdit':
+      return <EntityEdit key={`${route.id}/edit`} cid={route.cid} kind={route.kind} id={route.id} />
+  }
 }

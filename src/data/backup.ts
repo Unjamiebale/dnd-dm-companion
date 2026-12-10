@@ -1,0 +1,135 @@
+import { KIND_DEFS } from './schema'
+import { type Campaign, type Entity, type FieldValue, isKind } from './types'
+
+export const BACKUP_APP = 'dnd-dm-companion'
+export const BACKUP_VERSION = 1
+
+export interface Backup {
+  app: typeof BACKUP_APP
+  version: number
+  exportedAt: string
+  campaigns: Campaign[]
+  entities: Entity[]
+}
+
+export function makeBackup(campaigns: Campaign[], entities: Entity[], now = new Date()): Backup {
+  const ids = new Set(campaigns.map((c) => c.id))
+  return {
+    app: BACKUP_APP,
+    version: BACKUP_VERSION,
+    exportedAt: now.toISOString(),
+    campaigns,
+    entities: entities.filter((e) => ids.has(e.campaignId)),
+  }
+}
+
+export function backupFileName(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `dm-companion-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`
+}
+
+export class BackupError extends Error {}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const text = (v: unknown) => (typeof v === 'string' ? v : '')
+const time = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
+
+/** Keep only fields the app knows, with the right shape, so a bad file can't break the screens. */
+function cleanFields(kind: Entity['kind'], raw: unknown): Record<string, FieldValue> {
+  const src = isObj(raw) ? raw : {}
+  const out: Record<string, FieldValue> = {}
+  for (const def of KIND_DEFS[kind].fields) {
+    const v = src[def.key]
+    if (v === undefined || v === null) continue
+    switch (def.type) {
+      case 'number':
+        if (typeof v === 'number' && Number.isFinite(v)) out[def.key] = v
+        break
+      case 'check':
+        if (typeof v === 'boolean') out[def.key] = v
+        break
+      case 'refs':
+        if (Array.isArray(v)) out[def.key] = v.filter((x): x is string => typeof x === 'string')
+        break
+      case 'monsters':
+        if (Array.isArray(v)) {
+          out[def.key] = v
+            .filter(isObj)
+            .filter((g) => typeof g.monsterId === 'string')
+            .map((g) => ({
+              monsterId: g.monsterId as string,
+              count: typeof g.count === 'number' && g.count >= 1 ? Math.min(30, Math.floor(g.count)) : 1,
+            }))
+        }
+        break
+      case 'abilities':
+        if (isObj(v)) {
+          const score = (k: string) => (typeof v[k] === 'number' ? (v[k] as number) : 10)
+          out[def.key] = { str: score('str'), dex: score('dex'), con: score('con'), int: score('int'), wis: score('wis'), cha: score('cha') }
+        }
+        break
+      default:
+        if (typeof v === 'string') out[def.key] = v
+    }
+  }
+  return out
+}
+
+/** Read a backup file's text. Throws BackupError with a message fit to show the DM. */
+export function parseBackup(json: string): Backup {
+  let data: unknown
+  try {
+    data = JSON.parse(json)
+  } catch {
+    throw new BackupError('This file is not a DM Companion backup (it is not valid JSON).')
+  }
+  if (!isObj(data) || data.app !== BACKUP_APP) {
+    throw new BackupError('This file is not a DM Companion backup.')
+  }
+  if (typeof data.version !== 'number' || data.version > BACKUP_VERSION) {
+    throw new BackupError('This backup was made by a newer version of the app. Update the app and try again.')
+  }
+  if (!Array.isArray(data.campaigns) || !Array.isArray(data.entities)) {
+    throw new BackupError('This backup is damaged: campaign data is missing.')
+  }
+
+  const now = Date.now()
+  const campaigns: Campaign[] = []
+  for (const c of data.campaigns) {
+    if (!isObj(c) || typeof c.id !== 'string' || !c.id) continue
+    campaigns.push({
+      id: c.id,
+      name: text(c.name) || 'Untitled campaign',
+      description: text(c.description),
+      createdAt: time(c.createdAt, now),
+      updatedAt: time(c.updatedAt, now),
+    })
+  }
+  const campaignIds = new Set(campaigns.map((c) => c.id))
+
+  const entities: Entity[] = []
+  const seen = new Set<string>()
+  for (const e of data.entities) {
+    if (!isObj(e) || typeof e.id !== 'string' || !e.id || seen.has(e.id)) continue
+    if (typeof e.campaignId !== 'string' || !campaignIds.has(e.campaignId) || !isKind(e.kind)) continue
+    seen.add(e.id)
+    entities.push({
+      id: e.id,
+      campaignId: e.campaignId,
+      kind: e.kind,
+      name: text(e.name) || `Untitled ${KIND_DEFS[e.kind].label.toLowerCase()}`,
+      fields: cleanFields(e.kind, e.fields),
+      createdAt: time(e.createdAt, now),
+      updatedAt: time(e.updatedAt, now),
+    })
+  }
+
+  if (campaigns.length === 0) throw new BackupError('This backup has no campaigns in it.')
+  return {
+    app: BACKUP_APP,
+    version: BACKUP_VERSION,
+    exportedAt: text(data.exportedAt),
+    campaigns,
+    entities,
+  }
+}
