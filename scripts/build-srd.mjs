@@ -24,6 +24,34 @@ async function get(name, base = BASE) {
   return res.json()
 }
 
+// The source repeats some paragraphs (Petrified lists its last three rules twice).
+// Drop a paragraph that already appeared. Short lines are kept: in tables
+// ("1d8", "Creature") repeats are expected.
+const dedupe = (text) => {
+  if (!text) return text
+  const seen = new Set()
+  return text
+    .split('\n')
+    .filter((line) => {
+      const key = line.trim()
+      if (key.length < 25) return true
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .join('\n')
+}
+
+// A line that opens bold but never closes it ("**When this condition ends, you
+// remain Prone." in Unconscious) is the end of the line before it.
+const fixBold = (text) =>
+  text.split('\n').reduce((out, line) => {
+    if (out.length && line.startsWith('**') && (line.match(/\*\*/g) ?? []).length === 1) {
+      out[out.length - 1] += ' ' + line.slice(2)
+    } else out.push(line)
+    return out
+  }, []).join('\n')
+
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 const list = (a) => (a ?? []).map((x) => (typeof x === 'string' ? cap(x) : x.name)).join(', ')
 const signed = (n) => (n >= 0 ? `+${n}` : `${n}`)
@@ -70,7 +98,7 @@ function spells2014(desc) {
 
 const blocks = (a, ed) =>
   (a ?? []).map((x) => {
-    const b = { n: x.name + usage(x.usage), d: x.desc }
+    const b = { n: x.name + usage(x.usage), d: dedupe(x.desc) }
     if (x.spellcasting?.spells?.length) {
       if (ed === 2014) Object.assign(b, spells2014(x.desc))
       else b.spells = spellGroups(x.spellcasting)
@@ -184,8 +212,8 @@ function spell(s) {
     comp: s.components.join(', ') + (s.material ? ` (${s.material})` : ''),
     dur: s.duration,
     conc: s.concentration || undefined,
-    desc: s.description,
-    higher: s.higher_level || undefined,
+    desc: dedupe(s.description),
+    higher: dedupe(s.higher_level) || undefined,
   }
 }
 
@@ -198,7 +226,7 @@ function item(i) {
     kind: first.trim(),
     rarity: i.rarity.name,
     attune: i.attunement || undefined,
-    desc: rest.join('\n').trim(),
+    desc: dedupe(rest.join('\n').trim()),
   }
 }
 
@@ -233,6 +261,6 @@ const extra = EXTRA_2014.map((name) => {
 const allMonsters = [...mergeForms(monsters.map((m) => monster(m))), ...extra].sort(byName)
 await write('monsters.json', allMonsters)
 await write('spells.json', spells.map(spell).sort(byName))
-await write('conditions.json', conditions.map((c) => ({ id: c.index, name: c.name, desc: c.description })).sort(byName))
+await write('conditions.json', conditions.map((c) => ({ id: c.index, name: c.name, desc: fixBold(dedupe(c.description)) })).sort(byName))
 await write('magic-items.json', items.filter((i) => !i.variant).map(item).sort(byName))
 console.log(`monsters ${allMonsters.length} (${extra.length} from SRD 5.1), spells ${spells.length}, conditions ${conditions.length}, items ${items.length}`)

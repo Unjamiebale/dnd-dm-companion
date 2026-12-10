@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import itemsJson from '../../public/srd/magic-items.json?raw'
 import monstersJson from '../../public/srd/monsters.json?raw'
+import conditionsJson from '../../public/srd/conditions.json?raw'
 import spellsJson from '../../public/srd/spells.json?raw'
 import { type SrdItem, type SrdMonster, type SrdSpell, findSrd } from '../srd/srd'
 
 const monsters: SrdMonster[] = JSON.parse(monstersJson)
 const spells: SrdSpell[] = JSON.parse(spellsJson)
 const items: SrdItem[] = JSON.parse(itemsJson)
+const conditions: { name: string; desc: string }[] = JSON.parse(conditionsJson)
+
+/** Paragraphs of 25+ characters that appear more than once in a text. */
+const repeats = (text = '') => {
+  const lines = text.split('\n').map((l) => l.trim()).filter((l) => l.length >= 25)
+  return lines.filter((l, i) => lines.indexOf(l) !== i)
+}
 
 describe('reference data', () => {
   it('has no duplicate names or ids', () => {
@@ -14,6 +22,24 @@ describe('reference data', () => {
       expect(new Set(list.map((x) => x.name.toLowerCase())).size).toBe(list.length)
       expect(new Set(list.map((x) => x.id)).size).toBe(list.length)
     }
+  })
+
+  it('has no paragraph repeated within an entry', () => {
+    const texts: [string, string | undefined][] = [
+      ...conditions.map((c) => [c.name, c.desc] as [string, string]),
+      ...items.map((i) => [i.name, i.desc] as [string, string]),
+      ...spells.flatMap((s) => [[s.name, s.desc], [s.name, s.higher]] as [string, string | undefined][]),
+      ...monsters.flatMap((m) =>
+        (['traits', 'actions', 'bonus', 'reactions', 'legendary'] as const).flatMap((k) => (m[k] ?? []).map((b) => [`${m.name}: ${b.n}`, b.d] as [string, string])),
+      ),
+    ]
+    for (const [name, text] of texts) {
+      expect(repeats(text), name).toEqual([])
+      // Every line opens and closes its bold heading.
+      for (const line of (text ?? '').split('\n')) expect((line.match(/\*\*/g) ?? []).length % 2, `${name}: ${line}`).toBe(0)
+    }
+    const petrified = conditions.find((c) => c.name === 'Petrified')!
+    expect(petrified.desc.match(/Poison Immunity/g)).toHaveLength(1)
   })
 
   it('shows each shape-changer once', () => {
