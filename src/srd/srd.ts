@@ -4,7 +4,16 @@ import type { RefSection } from '../router'
 export interface SrdBlock {
   n: string
   d: string
+  /** A spell's id is empty when it isn't in the SRD 5.2 spell list. */
   spells?: { label: string; list: { id: string; name: string }[] }[]
+}
+
+/**
+ * Finds a reference entry by id. Shape-changers used to be one entry per form
+ * ("werewolf-wolf-form"); those ids now lead to the merged entry ("werewolf").
+ */
+export function findSrd<T extends { id: string }>(data: T[], id: string): T | undefined {
+  return data.find((x) => x.id === id) ?? data.find((x) => x.id === id.replace(/-[a-z]+-form$/, ''))
 }
 
 export interface SrdMonster {
@@ -37,6 +46,8 @@ export interface SrdMonster {
   bonus?: SrdBlock[]
   reactions?: SrdBlock[]
   legendary?: SrdBlock[]
+  /** 2014 for the few monsters taken from SRD 5.1; absent for SRD 5.2. */
+  ed?: 2014
 }
 
 export interface SrdSpell {

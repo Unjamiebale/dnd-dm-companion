@@ -54,7 +54,7 @@ function Blocks({ title, blocks, who }: { title?: string; blocks?: SrdBlock[]; w
               {g.list.map((s, j) => (
                 <Fragment key={s.id + j}>
                   {j > 0 && ', '}
-                  <a href={href({ name: 'refItem', section: 'spells', id: s.id })}>{s.name}</a>
+                  {s.id ? <a href={href({ name: 'refItem', section: 'spells', id: s.id })}>{s.name}</a> : s.name}
                 </Fragment>
               ))}
             </p>
@@ -73,6 +73,7 @@ export function StatBlock({ m }: { m: SrdMonster }) {
       <p className="sb-sub">
         {m.size} {m.type}, {m.align}
       </p>
+      {m.ed === 2014 && <p className="hint">From the 2014 rules (SRD 5.1), which the 2024 SRD has no version of.</p>}
       <div className="sb-core">
         <div>
           <strong>AC</strong> {m.ac}

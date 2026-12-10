@@ -7,7 +7,7 @@ import { setDraft } from '../data/draft'
 import { saveEntity } from '../data/store'
 import { type RefSection, navigate } from '../router'
 import { type HpMode, itemFields, srdToCombatant, srdToMonsterFields } from '../srd/convert'
-import { SECTION_LABELS, type SrdItem, type SrdMonster, type SrdSpell, spellLevelLabel, useSrd } from '../srd/srd'
+import { SECTION_LABELS, findSrd, type SrdItem, type SrdMonster, type SrdSpell, spellLevelLabel, useSrd } from '../srd/srd'
 import { addToCombat } from '../tools/combatActions'
 
 function MonsterActions({ m }: { m: SrdMonster }) {
@@ -102,7 +102,7 @@ function ItemCard({ i }: { i: SrdItem }) {
 export function RefDetail({ section, id }: { section: RefSection; id: string }) {
   const kind = section === 'items' ? 'items' : section
   const { data, error } = useSrd(kind)
-  const entry = data?.find((x) => x.id === id)
+  const entry = data && findSrd<(typeof data)[number]>(data, id)
   const back = { name: 'ref' as const, section }
 
   return (

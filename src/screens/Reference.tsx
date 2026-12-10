@@ -29,7 +29,7 @@ function useRows(section: RefSection, f: ReturnType<typeof filters.get>) {
         return (
           monsters.data
             ?.filter((m) => match(m.name) && (!f.cr || crLabel(m.cr) === f.cr) && (!f.type || m.type === f.type))
-            .map((m) => ({ id: m.id, name: m.name, sub: `CR ${crLabel(m.cr)} · ${m.size} ${m.type}` })) ?? null
+            .map((m) => ({ id: m.id, name: m.name, sub: `CR ${crLabel(m.cr)} · ${m.size} ${m.type}${m.ed ? ' · 2014 rules' : ''}` })) ?? null
         )
       case 'spells':
         return (
