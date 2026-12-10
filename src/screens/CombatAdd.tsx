@@ -6,7 +6,9 @@ import { href } from '../router'
 import { type HpMode, entityToCombatant, srdToCombatant } from '../srd/convert'
 import { type SrdMonster, crLabel, useSrd } from '../srd/srd'
 import { addToCombat } from '../tools/combatActions'
-import type { NewCombatant } from '../tools/combat'
+import { type NewCombatant, combatStore } from '../tools/combat'
+import { summary } from '../data/character'
+import { addParty, characterToCombatant, inCombat, partyOf } from '../tools/party'
 
 type Source = 'custom' | 'srd' | 'campaign'
 
@@ -83,6 +85,64 @@ function Custom({ onAdded }: { onAdded: (msg: string) => void }) {
   )
 }
 
+/** Each campaign's player characters, to add as a group or one by one. */
+function PartyPicker({ onAdded }: { onAdded: (msg: string) => void }) {
+  const { campaigns, entities } = useStore()
+  const combat = combatStore.use()
+  const present = inCombat(combat)
+  const parties = [...campaigns]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .map((c) => ({ c, party: partyOf(c.id, entities) }))
+    .filter((p) => p.party.length > 0)
+  if (!parties.length) return null
+  return (
+    <>
+      {parties.map(({ c, party }) => {
+        const missing = party.filter((e) => !present.has(e.id))
+        return (
+          <section key={c.id} className="card">
+            <h3>🛡️ {c.name}</h3>
+            <ul className="list">
+              {party.map((e) => (
+                <li key={e.id}>
+                  <button
+                    type="button"
+                    className="row"
+                    disabled={present.has(e.id)}
+                    onClick={() => {
+                      addToCombat([characterToCombatant(e)], { open: false })
+                      onAdded(`Added ${e.name}.`)
+                    }}
+                  >
+                    <span className="row-main">
+                      <span className="row-title">{e.name}</span>
+                      <span className="row-sub">{present.has(e.id) ? 'In the fight' : summary(e)}</span>
+                    </span>
+                    <span className="chev">{present.has(e.id) ? '✓' : '+'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {missing.length > 1 && (
+              <button
+                type="button"
+                className="btn full"
+                onClick={() => {
+                  const n = addParty(c.id, { open: false })
+                  onAdded(`Added ${n} characters.`)
+                }}
+              >
+                Add all {missing.length}
+              </button>
+            )}
+          </section>
+        )
+      })}
+      <h2 className="section-title">Someone else</h2>
+    </>
+  )
+}
+
 function SrdPicker({ onAdded }: { onAdded: (msg: string) => void }) {
   const { data, error } = useSrd('monsters')
   const [query, setQuery] = useState('')
@@ -139,7 +199,7 @@ function SrdPicker({ onAdded }: { onAdded: (msg: string) => void }) {
 
   return (
     <>
-      <input type="search" className="search" placeholder="Search 341 SRD monsters…" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+      <input type="search" className="search" placeholder="Search SRD monsters…" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
       <ul className="list">
         {results.map((m) => (
           <li key={m.id}>
@@ -291,7 +351,12 @@ export function CombatAdd() {
             {message} <a href={href({ name: 'combat' })}>Back to the fight ›</a>
           </p>
         )}
-        {source === 'custom' && <Custom onAdded={setMessage} />}
+        {source === 'custom' && (
+          <>
+            <PartyPicker onAdded={setMessage} />
+            <Custom onAdded={setMessage} />
+          </>
+        )}
         {source === 'srd' && <SrdPicker onAdded={setMessage} />}
         {source === 'campaign' && <CampaignPicker onAdded={setMessage} />}
       </main>

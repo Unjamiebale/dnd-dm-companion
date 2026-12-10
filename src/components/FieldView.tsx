@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { formatDate } from '../format'
 import { ABILITY_KEYS, type FieldDef, abilityMod } from '../data/schema'
-import type { Abilities, Entity, FieldValue, MonsterGroup } from '../data/types'
+import { COIN_KINDS, coinsOf } from '../data/character'
+import type { Abilities, Entity, FieldValue, InventoryItem, MonsterGroup } from '../data/types'
 import { href } from '../router'
 
 function EntityLink({ e }: { e: Entity }) {
@@ -53,6 +54,32 @@ export function FieldView({ def, value, byId }: { def: FieldDef; value: FieldVal
           ))}
         </ul>
       ) : null
+      break
+    }
+    case 'picks': {
+      const chosen = Array.isArray(value) ? (value as string[]) : []
+      body = chosen.length ? chosen.join(', ') : null
+      break
+    }
+    case 'inventory': {
+      const items = Array.isArray(value) ? (value as InventoryItem[]).filter((x) => x.name.trim()) : []
+      body = items.length ? (
+        <ul className="links">
+          {items.map((it, i) => (
+            <li key={i}>
+              {it.qty !== 1 && `${it.qty} × `}
+              {it.name}
+              {it.note && <span className="muted"> — {it.note}</span>}
+            </li>
+          ))}
+        </ul>
+      ) : null
+      break
+    }
+    case 'coins': {
+      const c = coinsOf(value)
+      const parts = COIN_KINDS.filter((k) => c[k]).map((k) => `${c[k]} ${k}`)
+      body = parts.length ? parts.join(', ') : null
       break
     }
     case 'abilities': {

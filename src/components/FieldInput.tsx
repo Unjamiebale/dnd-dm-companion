@@ -1,5 +1,6 @@
 import { ABILITY_KEYS, type FieldDef, abilityMod, defaultAbilities } from '../data/schema'
-import type { Abilities, Entity, FieldValue, MonsterGroup } from '../data/types'
+import { COIN_KINDS, coinsOf } from '../data/character'
+import type { Abilities, Entity, FieldValue, InventoryItem, MonsterGroup } from '../data/types'
 
 interface Props {
   def: FieldDef
@@ -184,6 +185,88 @@ export function FieldInput({ def, value, onChange, entities, selfId }: Props) {
             <p className="hint">Add monsters to this campaign first, then pick them here.</p>
           )}
         </div>
+      )
+    }
+    case 'picks': {
+      const chosen = Array.isArray(value) ? (value as string[]) : []
+      return (
+        <fieldset className="field">
+          <legend className="field-label">{def.label}</legend>
+          <div className="chip-picker">
+            {def.options.map((o) => {
+              const on = chosen.includes(o)
+              return (
+                <button
+                  key={o}
+                  type="button"
+                  className={on ? 'cond on' : 'cond'}
+                  aria-pressed={on}
+                  onClick={() => onChange(on ? chosen.filter((x) => x !== o) : [...chosen, o])}
+                >
+                  {o}
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
+      )
+    }
+    case 'inventory': {
+      const items = Array.isArray(value) ? (value as InventoryItem[]) : []
+      const update = (i: number, patch: Partial<InventoryItem>) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+      return (
+        <fieldset className="field">
+          <legend className="field-label">{def.label}</legend>
+          {items.map((it, i) => (
+            <div className="inventory-row" key={i}>
+              <input
+                className="qty"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                aria-label="Quantity"
+                value={it.qty}
+                onChange={(e) => update(i, { qty: Math.max(0, Math.trunc(Number(e.target.value)) || 0) })}
+              />
+              <input aria-label="Item" placeholder="Item" value={it.name} onChange={(e) => update(i, { name: e.target.value })} />
+              <button type="button" className="icon-btn" aria-label={`Remove ${it.name || 'item'}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
+                ×
+              </button>
+              <input
+                className="inv-note"
+                aria-label="Note"
+                placeholder="Note (optional)"
+                value={it.note}
+                onChange={(e) => update(i, { note: e.target.value })}
+              />
+            </div>
+          ))}
+          <button type="button" className="btn secondary small" onClick={() => onChange([...items, { name: '', qty: 1, note: '' }])}>
+            + Add item
+          </button>
+        </fieldset>
+      )
+    }
+    case 'coins': {
+      const c = coinsOf(value)
+      return (
+        <fieldset className="field">
+          <legend className="field-label">{def.label}</legend>
+          <div className="coins">
+            {COIN_KINDS.map((k) => (
+              <label key={k} className="mini-field">
+                <span>{k.toUpperCase()}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={c[k]}
+                  onChange={(e) => onChange({ ...c, [k]: Math.max(0, Math.trunc(Number(e.target.value)) || 0) })}
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
       )
     }
     case 'abilities': {

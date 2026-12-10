@@ -1,4 +1,4 @@
-export const KINDS = ['session', 'location', 'npc', 'monster', 'encounter', 'item', 'note'] as const
+export const KINDS = ['character', 'session', 'location', 'npc', 'monster', 'encounter', 'item', 'note'] as const
 export type Kind = (typeof KINDS)[number]
 
 export function isKind(value: unknown): value is Kind {
@@ -43,7 +43,22 @@ export interface Abilities {
   cha: number
 }
 
-export type FieldValue = string | number | boolean | string[] | MonsterGroup[] | Abilities | null
+/** One line of a character's inventory. */
+export interface InventoryItem {
+  name: string
+  qty: number
+  note: string
+}
+
+export interface Coins {
+  cp: number
+  sp: number
+  ep: number
+  gp: number
+  pp: number
+}
+
+export type FieldValue = string | number | boolean | string[] | MonsterGroup[] | Abilities | InventoryItem[] | Coins | null
 
 /** Every record inside a campaign (session, NPC, monster, …) has this shape. */
 export interface Entity {

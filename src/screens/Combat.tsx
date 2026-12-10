@@ -4,10 +4,14 @@ import * as C from '../tools/combat'
 import { d20Expr } from '../tools/dice'
 import { rollDice } from '../tools/rolls'
 import { href } from '../router'
-
+import { syncCharacters } from '../tools/party'
 
 const store = C.combatStore
-const apply = (fn: (c: C.Combat) => C.Combat) => store.set(fn(store.get()))
+/** Change the fight, and keep player characters' sheets in step with it. */
+const apply = (fn: (c: C.Combat) => C.Combat) => {
+  store.set(fn(store.get()))
+  syncCharacters(store.get()).catch(() => {})
+}
 
 function hpText(x: C.Combatant) {
   if (x.hp === null) return '—'
@@ -15,6 +19,7 @@ function hpText(x: C.Combatant) {
 }
 
 function statLink(x: C.Combatant): string | null {
+  if (x.pc) return href({ name: 'entity', cid: x.pc.campaignId, kind: 'character', id: x.pc.id })
   if (x.srdId) return href({ name: 'refItem', section: 'monsters', id: x.srdId })
   if (x.monster) return href({ name: 'entity', cid: x.monster.campaignId, kind: 'monster', id: x.monster.id })
   return null
@@ -115,7 +120,7 @@ function Details({ x }: { x: C.Combatant }) {
         </button>
         {link && (
           <a className="btn secondary small" href={link}>
-            Stat block
+            {x.pc ? 'Character sheet' : 'Stat block'}
           </a>
         )}
         <button

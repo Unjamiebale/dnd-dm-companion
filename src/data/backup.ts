@@ -1,3 +1,4 @@
+import { coinsOf } from './character'
 import { KIND_DEFS } from './schema'
 import { type AdventureRun, type Campaign, type Entity, type FieldValue, isKind } from './types'
 
@@ -76,6 +77,21 @@ function cleanFields(kind: Entity['kind'], raw: unknown): Record<string, FieldVa
               count: typeof g.count === 'number' && g.count >= 1 ? Math.min(30, Math.floor(g.count)) : 1,
             }))
         }
+        break
+      case 'picks':
+        if (Array.isArray(v)) out[def.key] = v.filter((x): x is string => typeof x === 'string' && def.options.includes(x))
+        break
+      case 'inventory':
+        if (Array.isArray(v)) {
+          out[def.key] = v.filter(isObj).map((x) => ({
+            name: text(x.name),
+            qty: typeof x.qty === 'number' && Number.isFinite(x.qty) ? Math.max(0, Math.trunc(x.qty)) : 1,
+            note: text(x.note),
+          }))
+        }
+        break
+      case 'coins':
+        if (isObj(v)) out[def.key] = coinsOf(v)
         break
       case 'abilities':
         if (isObj(v)) {

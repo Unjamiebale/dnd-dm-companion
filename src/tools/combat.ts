@@ -23,6 +23,8 @@ export interface Combatant {
   /** Where the stat block lives, if anywhere. */
   srdId?: string
   monster?: { campaignId: string; id: string }
+  /** The player character this combatant is; HP and conditions are saved back to it. */
+  pc?: { campaignId: string; id: string }
 }
 
 export interface Combat {

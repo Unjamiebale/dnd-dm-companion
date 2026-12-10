@@ -1,4 +1,5 @@
 import { formatDate } from '../format'
+import { ABILITY_NAMES, SKILLS, summary } from './character'
 import type { Abilities, Entity, FieldValue, Kind, MonsterGroup } from './types'
 
 export type FieldDef = { key: string; label: string; hint?: string } & (
@@ -10,7 +11,17 @@ export type FieldDef = { key: string; label: string; hint?: string } & (
   | { type: 'refs'; to: Kind }
   | { type: 'monsters' }
   | { type: 'abilities' }
+  /** Several of a fixed list of options, as a string[]. */
+  | { type: 'picks'; options: readonly string[] }
+  | { type: 'inventory' }
+  | { type: 'coins' }
 )
+
+/** Conditions a character can have (the SRD list plus Concentrating; Exhaustion has its own field). */
+export const CHARACTER_CONDITIONS = [
+  'Blinded', 'Charmed', 'Deafened', 'Frightened', 'Grappled', 'Incapacitated', 'Invisible',
+  'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained', 'Stunned', 'Unconscious', 'Concentrating',
+] as const
 
 export interface KindDef {
   kind: Kind
@@ -30,6 +41,44 @@ const str = (e: Entity, key: string) => (typeof e.fields[key] === 'string' ? (e.
 const num = (e: Entity, key: string) => (typeof e.fields[key] === 'number' ? (e.fields[key] as number) : undefined)
 
 export const KIND_DEFS: Record<Kind, KindDef> = {
+  character: {
+    kind: 'character',
+    label: 'Character',
+    plural: 'Party',
+    icon: '🛡️',
+    nameLabel: 'Character name',
+    fields: [
+      { key: 'player', label: 'Player', type: 'text', hint: 'Who plays them' },
+      { key: 'species', label: 'Species', type: 'text', hint: 'Human, Elf, Dwarf…' },
+      { key: 'class', label: 'Class', type: 'text', hint: 'e.g. Fighter, or Rogue/Wizard' },
+      { key: 'level', label: 'Level', type: 'number', min: 1 },
+      { key: 'background', label: 'Background', type: 'text' },
+      { key: 'alignment', label: 'Alignment', type: 'text' },
+      { key: 'ac', label: 'Armor class', type: 'number', min: 0 },
+      { key: 'maxHp', label: 'Hit point maximum', type: 'number', min: 0 },
+      { key: 'hp', label: 'Current hit points', type: 'number', min: 0, hint: 'Leave empty for full' },
+      { key: 'tempHp', label: 'Temporary hit points', type: 'number', min: 0 },
+      { key: 'hitDice', label: 'Hit dice', type: 'text', hint: 'e.g. 3d10' },
+      { key: 'speed', label: 'Speed', type: 'text', hint: 'e.g. 30 ft.' },
+      { key: 'initBonus', label: 'Extra initiative bonus', type: 'number', hint: 'On top of Dexterity, e.g. from the Alert feat' },
+      { key: 'abilities', label: 'Ability scores', type: 'abilities' },
+      { key: 'saves', label: 'Saving throw proficiencies', type: 'picks', options: ABILITY_NAMES },
+      { key: 'skills', label: 'Skill proficiencies', type: 'picks', options: SKILLS.map((s) => s.name) },
+      { key: 'expertise', label: 'Expertise (double proficiency)', type: 'picks', options: SKILLS.map((s) => s.name) },
+      { key: 'spellAbility', label: 'Spellcasting ability', type: 'select', options: ['Intelligence', 'Wisdom', 'Charisma'] },
+      { key: 'languages', label: 'Languages', type: 'text' },
+      { key: 'proficiencies', label: 'Armor, weapon & tool training', type: 'textarea' },
+      { key: 'features', label: 'Features & traits', type: 'textarea' },
+      { key: 'spells', label: 'Spells', type: 'textarea', hint: 'Prepared spells and slots' },
+      { key: 'inventory', label: 'Inventory', type: 'inventory' },
+      { key: 'coins', label: 'Coins', type: 'coins' },
+      { key: 'conditions', label: 'Conditions', type: 'picks', options: CHARACTER_CONDITIONS },
+      { key: 'exhaustion', label: 'Exhaustion level', type: 'number', min: 0 },
+      { key: 'inspiration', label: 'Has Heroic Inspiration', type: 'check' },
+      { key: 'notes', label: 'Notes', type: 'textarea', hint: 'Backstory, goals, bonds' },
+    ],
+    subtitle: (e) => join(summary(e), str(e, 'player') && `played by ${str(e, 'player')}`),
+  },
   session: {
     kind: 'session',
     label: 'Session',
@@ -207,7 +256,11 @@ export function hasValue(def: FieldDef, value: FieldValue | undefined): boolean 
       return typeof value === 'object'
     case 'refs':
     case 'monsters':
+    case 'picks':
+    case 'inventory':
       return Array.isArray(value) && value.length > 0
+    case 'coins':
+      return typeof value === 'object' && !Array.isArray(value) && Object.values(value).some((n) => typeof n === 'number' && n !== 0)
     default:
       return typeof value === 'string' && value.trim() !== ''
   }

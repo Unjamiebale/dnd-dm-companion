@@ -81,5 +81,8 @@ function newFields(kind: Kind, entities: Entity[]): Record<string, FieldValue> {
     const highest = Math.max(0, ...numbers.filter((n): n is number => typeof n === 'number'))
     return { number: highest + 1, status: 'Planned', date: '' }
   }
+  if (kind === 'character') {
+    return { level: 1, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }
+  }
   return {}
 }

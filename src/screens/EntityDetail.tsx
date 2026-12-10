@@ -8,6 +8,7 @@ import { addToCombat } from '../tools/combatActions'
 import type { Entity, Kind, MonsterGroup } from '../data/types'
 import { href, navigate } from '../router'
 import { NotFound } from '../components/NotFound'
+import { CharacterSheet } from './CharacterSheet'
 import { errorText, sortEntities, useCampaign } from './common'
 
 export function EntityDetail({ cid, kind, id }: { cid: string; kind: Kind; id: string }) {
@@ -74,7 +75,9 @@ export function EntityDetail({ cid, kind, id }: { cid: string; kind: Kind; id: s
           </button>
         )}
 
-        {shown.length === 0 ? (
+        {kind === 'character' ? (
+          <CharacterSheet e={entity} />
+        ) : shown.length === 0 ? (
           <p className="empty">
             Nothing filled in yet. <a href={href({ name: 'entityEdit', cid, kind, id })}>Add details</a>
           </p>
