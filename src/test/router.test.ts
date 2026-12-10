@@ -11,6 +11,13 @@ const routes: Route[] = [
   { name: 'entityNew', cid: 'c1', kind: 'npc' },
   { name: 'entity', cid: 'c1', kind: 'npc', id: 'n1' },
   { name: 'entityEdit', cid: 'c1', kind: 'npc', id: 'n1' },
+  { name: 'dice' },
+  { name: 'combat' },
+  { name: 'combatAdd' },
+  { name: 'ref', section: 'spells' },
+  { name: 'refItem', section: 'monsters', id: 'adult-red-dragon' },
+  { name: 'gen', section: 'loot' },
+  { name: 'credits' },
 ]
 
 describe('router', () => {
@@ -22,6 +29,8 @@ describe('router', () => {
     expect(parseRoute('')).toEqual({ name: 'home' })
     expect(parseRoute('#/nope')).toEqual({ name: 'home' })
     expect(parseRoute('#/c/c1/dragons')).toEqual({ name: 'campaign', cid: 'c1' })
+    expect(parseRoute('#/ref/bogus')).toEqual({ name: 'ref', section: 'monsters' })
+    expect(parseRoute('#/gen')).toEqual({ name: 'gen', section: 'names' })
   })
 
   it('goes back up one level', () => {

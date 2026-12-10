@@ -1,12 +1,62 @@
+import { RollToast } from './components/RollView'
+import { TabBar } from './components/TabBar'
 import { useStore } from './data/store'
-import { useRoute } from './router'
+import { type Route, useRoute } from './router'
 import { Backup } from './screens/Backup'
 import { CampaignEdit } from './screens/CampaignEdit'
 import { CampaignHome } from './screens/CampaignHome'
+import { Combat } from './screens/Combat'
+import { CombatAdd } from './screens/CombatAdd'
+import { Credits } from './screens/Credits'
+import { Dice } from './screens/Dice'
 import { EntityDetail } from './screens/EntityDetail'
 import { EntityEdit } from './screens/EntityEdit'
 import { EntityList } from './screens/EntityList'
+import { Generate } from './screens/Generate'
 import { Home } from './screens/Home'
+import { RefDetail } from './screens/RefDetail'
+import { Reference } from './screens/Reference'
+
+/** Edit forms have their own Save bar at the bottom, so they hide the tabs. */
+const isForm = (r: Route) => r.name === 'campaignNew' || r.name === 'campaignEdit' || r.name === 'entityNew' || r.name === 'entityEdit'
+
+function Screen({ route }: { route: Route }) {
+  // `key` resets form state when moving between two screens of the same type.
+  switch (route.name) {
+    case 'home':
+      return <Home />
+    case 'backup':
+      return <Backup />
+    case 'credits':
+      return <Credits />
+    case 'campaignNew':
+      return <CampaignEdit key="new" />
+    case 'campaign':
+      return <CampaignHome key={route.cid} cid={route.cid} />
+    case 'campaignEdit':
+      return <CampaignEdit key={route.cid} cid={route.cid} />
+    case 'list':
+      return <EntityList key={`${route.cid}/${route.kind}`} cid={route.cid} kind={route.kind} />
+    case 'entityNew':
+      return <EntityEdit key={`${route.cid}/${route.kind}/new`} cid={route.cid} kind={route.kind} />
+    case 'entity':
+      return <EntityDetail key={route.id} cid={route.cid} kind={route.kind} id={route.id} />
+    case 'entityEdit':
+      return <EntityEdit key={`${route.id}/edit`} cid={route.cid} kind={route.kind} id={route.id} />
+    case 'dice':
+      return <Dice />
+    case 'combat':
+      return <Combat />
+    case 'combatAdd':
+      return <CombatAdd />
+    case 'ref':
+      return <Reference section={route.section} />
+    case 'refItem':
+      return <RefDetail key={`${route.section}/${route.id}`} section={route.section} id={route.id} />
+    case 'gen':
+      return <Generate section={route.section} />
+  }
+}
 
 export default function App() {
   const { loaded, error } = useStore()
@@ -24,25 +74,12 @@ export default function App() {
     )
   }
 
-  // `key` resets form state when moving between two screens of the same type.
-  switch (route.name) {
-    case 'home':
-      return <Home />
-    case 'backup':
-      return <Backup />
-    case 'campaignNew':
-      return <CampaignEdit key="new" />
-    case 'campaign':
-      return <CampaignHome key={route.cid} cid={route.cid} />
-    case 'campaignEdit':
-      return <CampaignEdit key={route.cid} cid={route.cid} />
-    case 'list':
-      return <EntityList key={`${route.cid}/${route.kind}`} cid={route.cid} kind={route.kind} />
-    case 'entityNew':
-      return <EntityEdit key={`${route.cid}/${route.kind}/new`} cid={route.cid} kind={route.kind} />
-    case 'entity':
-      return <EntityDetail key={route.id} cid={route.cid} kind={route.kind} id={route.id} />
-    case 'entityEdit':
-      return <EntityEdit key={`${route.id}/edit`} cid={route.cid} kind={route.kind} id={route.id} />
-  }
+  const tabs = !isForm(route)
+  return (
+    <div className={tabs ? 'app with-tabs' : 'app'}>
+      <Screen route={route} />
+      <RollToast />
+      {tabs && <TabBar route={route} />}
+    </div>
+  )
 }

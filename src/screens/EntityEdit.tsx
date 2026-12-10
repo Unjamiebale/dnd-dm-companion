@@ -1,6 +1,7 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { FieldInput } from '../components/FieldInput'
 import { TopBar } from '../components/TopBar'
+import { clearDraft, peekDraft } from '../data/draft'
 import { KIND_DEFS } from '../data/schema'
 import { saveEntity } from '../data/store'
 import type { Entity, FieldValue, Kind } from '../data/types'
@@ -12,8 +13,11 @@ export function EntityEdit({ cid, kind, id }: { cid: string; kind: Kind; id?: st
   const { campaign, entities, byId } = useCampaign(cid)
   const existing = id ? byId.get(id) : undefined
   const def = KIND_DEFS[kind]
-  const [name, setName] = useState(existing?.name ?? '')
-  const [fields, setFields] = useState<Record<string, FieldValue>>(() => existing?.fields ?? newFields(kind, entities))
+  // A tool (SRD monster, name generator…) may have handed over a pre-filled entry.
+  const [draft] = useState(() => (id ? null : peekDraft(kind)))
+  useEffect(clearDraft, [])
+  const [name, setName] = useState(existing?.name ?? draft?.name ?? '')
+  const [fields, setFields] = useState<Record<string, FieldValue>>(() => existing?.fields ?? { ...newFields(kind, entities), ...draft?.fields })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 

@@ -3,7 +3,9 @@ import { FieldView } from '../components/FieldView'
 import { TopBar } from '../components/TopBar'
 import { KIND_DEFS, hasValue, refsInField } from '../data/schema'
 import { removeEntity } from '../data/store'
-import type { Entity, Kind } from '../data/types'
+import { entityToCombatant } from '../srd/convert'
+import { addToCombat } from '../tools/combatActions'
+import type { Entity, Kind, MonsterGroup } from '../data/types'
 import { href, navigate } from '../router'
 import { NotFound } from '../components/NotFound'
 import { errorText, sortEntities, useCampaign } from './common'
@@ -17,6 +19,11 @@ export function EntityDetail({ cid, kind, id }: { cid: string; kind: Kind; id: s
   const def = KIND_DEFS[kind]
   const shown = def.fields.filter((f) => hasValue(f, entity.fields[f.key]))
   const sub = def.subtitle(entity, nameOf)
+  const groups = kind === 'encounter' && Array.isArray(entity.fields.monsters) ? (entity.fields.monsters as MonsterGroup[]) : []
+  const encounterMonsters = groups.flatMap((g) => {
+    const m = byId.get(g.monsterId)
+    return m ? Array.from({ length: g.count }, () => m) : []
+  })
 
   // Everything in the campaign that links to this entry, grouped by kind.
   const backlinks = new Map<Kind, Entity[]>()
@@ -56,6 +63,17 @@ export function EntityDetail({ cid, kind, id }: { cid: string; kind: Kind; id: s
         </h2>
         {sub && <p className="muted">{sub}</p>}
 
+        {kind === 'monster' && (
+          <button type="button" className="btn secondary full" onClick={() => addToCombat([entityToCombatant(entity, 'average')])}>
+            ⚔️ Add to combat
+          </button>
+        )}
+        {kind === 'encounter' && encounterMonsters.length > 0 && (
+          <button type="button" className="btn full" onClick={() => addToCombat(encounterMonsters.map((m) => entityToCombatant(m, 'average')))}>
+            ⚔️ Run this encounter ({encounterMonsters.length} monster{encounterMonsters.length === 1 ? '' : 's'})
+          </button>
+        )}
+
         {shown.length === 0 ? (
           <p className="empty">
             Nothing filled in yet. <a href={href({ name: 'entityEdit', cid, kind, id })}>Add details</a>
@@ -83,7 +101,7 @@ export function EntityDetail({ cid, kind, id }: { cid: string; kind: Kind; id: s
         )}
 
         {error && <p className="notice error">{error}</p>}
-        <section className="danger">
+        <section className="danger-zone">
           <button className="btn danger" type="button" onClick={onDelete}>
             Delete {def.label === 'NPC' ? 'NPC' : def.label.toLowerCase()}
           </button>

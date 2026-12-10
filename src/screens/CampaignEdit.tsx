@@ -80,7 +80,7 @@ export function CampaignEdit({ cid }: { cid?: string }) {
         </form>
 
         {campaign && (
-          <section className="danger">
+          <section className="danger-zone">
             <button className="btn danger" type="button" onClick={onDelete} disabled={busy}>
               Delete campaign
             </button>

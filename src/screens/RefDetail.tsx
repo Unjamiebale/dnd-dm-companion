@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { RulesText } from '../components/RulesText'
+import { SaveToCampaign } from '../components/SaveToCampaign'
+import { StatBlock } from '../components/StatBlock'
+import { TopBar } from '../components/TopBar'
+import { setDraft } from '../data/draft'
+import { saveEntity } from '../data/store'
+import { type RefSection, navigate } from '../router'
+import { type HpMode, itemFields, srdToCombatant, srdToMonsterFields } from '../srd/convert'
+import { SECTION_LABELS, type SrdItem, type SrdMonster, type SrdSpell, spellLevelLabel, useSrd } from '../srd/srd'
+import { addToCombat } from '../tools/combatActions'
+
+function MonsterActions({ m }: { m: SrdMonster }) {
+  const [count, setCount] = useState(1)
+  const [hpMode, setHpMode] = useState<HpMode>('average')
+  return (
+    <section className="card tools-card">
+      <h2>Use this monster</h2>
+      <div className="add-row">
+        <select aria-label="How many" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+        <select aria-label="Hit points" value={hpMode} onChange={(e) => setHpMode(e.target.value as HpMode)}>
+          <option value="average">Average HP</option>
+          <option value="rolled">Roll HP</option>
+        </select>
+        <button type="button" className="btn" onClick={() => addToCombat(Array.from({ length: count }, () => srdToCombatant(m, hpMode)))}>
+          ⚔️ Add to combat
+        </button>
+      </div>
+      <SaveToCampaign
+        label="Copy"
+        onSave={(cid) => {
+          setDraft({ kind: 'monster', name: m.name, fields: srdToMonsterFields(m) })
+          navigate({ name: 'entityNew', cid, kind: 'monster' })
+        }}
+      />
+      <p className="hint">Copying opens it in your campaign so you can change it before saving.</p>
+    </section>
+  )
+}
+
+function SpellCard({ s }: { s: SrdSpell }) {
+  return (
+    <article>
+      <p className="sb-sub">
+        {s.level === 0 ? `${s.school} cantrip` : `${spellLevelLabel(s.level)} ${s.school.toLowerCase()}`}
+        {s.ritual && ' (ritual)'}
+      </p>
+      <dl className="sb-lines">
+        <dt>Casting time</dt>
+        <dd>{s.time}</dd>
+        <dt>Range</dt>
+        <dd>{s.range}</dd>
+        <dt>Components</dt>
+        <dd>{s.comp}</dd>
+        <dt>Duration</dt>
+        <dd>
+          {s.conc && 'Concentration, '}
+          {s.dur}
+        </dd>
+        <dt>Classes</dt>
+        <dd>{s.classes.join(', ')}</dd>
+      </dl>
+      <RulesText text={s.desc} label={s.name} />
+      {s.higher && (
+        <>
+          <h3>Using a higher-level spell slot</h3>
+          <RulesText text={s.higher} label={s.name} />
+        </>
+      )}
+    </article>
+  )
+}
+
+function ItemCard({ i }: { i: SrdItem }) {
+  const [saved, setSaved] = useState<string | null>(null)
+  return (
+    <article>
+      <p className="sb-sub">
+        {i.kind}, {i.rarity.toLowerCase()}
+        {i.attune && ' (requires attunement)'}
+      </p>
+      <RulesText text={i.desc} label={i.name} />
+      <section className="card tools-card">
+        <SaveToCampaign
+          label="Save item"
+          onSave={async (cid) => {
+            await saveEntity({ campaignId: cid, kind: 'item', name: i.name, fields: itemFields(i) })
+            setSaved('Saved to the campaign’s items.')
+          }}
+        />
+        {saved && <p className="notice ok">{saved}</p>}
+      </section>
+    </article>
+  )
+}
+
+
+export function RefDetail({ section, id }: { section: RefSection; id: string }) {
+  const kind = section === 'items' ? 'items' : section
+  const { data, error } = useSrd(kind)
+  const entry = data?.find((x) => x.id === id)
+  const back = { name: 'ref' as const, section }
+
+  return (
+    <>
+      <TopBar back={back} title={SECTION_LABELS[section]} />
+      <main className="page">
+        {error && <p className="notice error">Couldn't load the reference: {error}</p>}
+        {!data && !error && <p className="muted">Loading…</p>}
+        {data && !entry && <p className="empty">Not found.</p>}
+        {entry && (
+          <>
+            <h2 className="entity-name">{entry.name}</h2>
+            {section === 'monsters' && (
+              <>
+                <StatBlock m={entry as SrdMonster} />
+                <MonsterActions m={entry as SrdMonster} />
+              </>
+            )}
+            {section === 'spells' && <SpellCard s={entry as SrdSpell} />}
+            {section === 'conditions' && <RulesText text={(entry as { desc: string }).desc} />}
+            {section === 'items' && <ItemCard i={entry as SrdItem} />}
+            <p className="hint">Tap any dice or bonus to roll it.</p>
+          </>
+        )}
+      </main>
+    </>
+  )
+}

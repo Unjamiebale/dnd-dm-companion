@@ -72,7 +72,9 @@ export function Home() {
         <span className="chev">›</span>
       </a>
 
-      <p className="version">v{__APP_VERSION__}</p>
+      <p className="version">
+        v{__APP_VERSION__} · <a href={href({ name: 'credits' })}>Credits &amp; licences</a>
+      </p>
     </main>
   )
 }

@@ -11,10 +11,33 @@ export type Route =
   | { name: 'entityNew'; cid: string; kind: Kind }
   | { name: 'entity'; cid: string; kind: Kind; id: string }
   | { name: 'entityEdit'; cid: string; kind: Kind; id: string }
+  | { name: 'dice' }
+  | { name: 'combat' }
+  | { name: 'combatAdd' }
+  | { name: 'ref'; section: RefSection }
+  | { name: 'refItem'; section: RefSection; id: string }
+  | { name: 'gen'; section: GenSection }
+  | { name: 'credits' }
+
+export const REF_SECTIONS = ['monsters', 'spells', 'conditions', 'items'] as const
+export type RefSection = (typeof REF_SECTIONS)[number]
+export const GEN_SECTIONS = ['names', 'loot'] as const
+export type GenSection = (typeof GEN_SECTIONS)[number]
+
+const isRef = (s: string | undefined): s is RefSection => (REF_SECTIONS as readonly (string | undefined)[]).includes(s)
+const isGen = (s: string | undefined): s is GenSection => (GEN_SECTIONS as readonly (string | undefined)[]).includes(s)
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
   if (parts[0] === 'backup') return { name: 'backup' }
+  if (parts[0] === 'credits') return { name: 'credits' }
+  if (parts[0] === 'dice') return { name: 'dice' }
+  if (parts[0] === 'combat') return parts[1] === 'add' ? { name: 'combatAdd' } : { name: 'combat' }
+  if (parts[0] === 'ref') {
+    const section = isRef(parts[1]) ? parts[1] : 'monsters'
+    return parts[2] ? { name: 'refItem', section, id: parts[2] } : { name: 'ref', section }
+  }
+  if (parts[0] === 'gen') return { name: 'gen', section: isGen(parts[1]) ? parts[1] : 'names' }
   if (parts[0] !== 'c' || !parts[1]) return { name: 'home' }
   const cid = parts[1]
   if (cid === 'new') return { name: 'campaignNew' }
@@ -50,6 +73,20 @@ export function href(route: Route): string {
       return `#/c/${enc(route.cid)}/${route.kind}/${enc(route.id)}`
     case 'entityEdit':
       return `#/c/${enc(route.cid)}/${route.kind}/${enc(route.id)}/edit`
+    case 'dice':
+      return '#/dice'
+    case 'combat':
+      return '#/combat'
+    case 'combatAdd':
+      return '#/combat/add'
+    case 'ref':
+      return `#/ref/${route.section}`
+    case 'refItem':
+      return `#/ref/${route.section}/${enc(route.id)}`
+    case 'gen':
+      return `#/gen/${route.section}`
+    case 'credits':
+      return '#/credits'
   }
 }
 
@@ -57,7 +94,16 @@ export function href(route: Route): string {
 export function parentRoute(route: Route): Route | null {
   switch (route.name) {
     case 'home':
+    case 'dice':
+    case 'combat':
+    case 'ref':
+    case 'gen':
       return null
+    case 'combatAdd':
+      return { name: 'combat' }
+    case 'refItem':
+      return { name: 'ref', section: route.section }
+    case 'credits':
     case 'backup':
     case 'campaignNew':
     case 'campaign':
@@ -92,4 +138,23 @@ export function useRoute(): Route {
     () => location.hash,
   )
   return parseRoute(hash)
+}
+
+export type Tab = 'campaigns' | 'dice' | 'combat' | 'ref' | 'gen'
+
+export function tabOf(route: Route): Tab {
+  switch (route.name) {
+    case 'dice':
+      return 'dice'
+    case 'combat':
+    case 'combatAdd':
+      return 'combat'
+    case 'ref':
+    case 'refItem':
+      return 'ref'
+    case 'gen':
+      return 'gen'
+    default:
+      return 'campaigns'
+  }
 }
