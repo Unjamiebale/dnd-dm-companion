@@ -2,6 +2,7 @@ import { RollToast } from './components/RollView'
 import { TabBar } from './components/TabBar'
 import { useStore } from './data/store'
 import { type Route, useRoute } from './router'
+import { AdventureDetail, Adventures } from './screens/Adventures'
 import { Backup } from './screens/Backup'
 import { CampaignEdit } from './screens/CampaignEdit'
 import { CampaignHome } from './screens/CampaignHome'
@@ -16,6 +17,7 @@ import { Generate } from './screens/Generate'
 import { Home } from './screens/Home'
 import { RefDetail } from './screens/RefDetail'
 import { Reference } from './screens/Reference'
+import { Outline, Runner } from './screens/Runner'
 
 /** Edit forms have their own Save bar at the bottom, so they hide the tabs. */
 const isForm = (r: Route) => r.name === 'campaignNew' || r.name === 'campaignEdit' || r.name === 'entityNew' || r.name === 'entityEdit'
@@ -55,6 +57,14 @@ function Screen({ route }: { route: Route }) {
       return <RefDetail key={`${route.section}/${route.id}`} section={route.section} id={route.id} />
     case 'gen':
       return <Generate section={route.section} />
+    case 'adventures':
+      return <Adventures />
+    case 'adventure':
+      return <AdventureDetail key={route.aid} aid={route.aid} />
+    case 'run':
+      return <Runner key={route.cid} cid={route.cid} scene={route.scene} />
+    case 'outline':
+      return <Outline key={route.cid} cid={route.cid} />
   }
 }
 

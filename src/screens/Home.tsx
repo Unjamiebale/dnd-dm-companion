@@ -65,6 +65,14 @@ export function Home() {
         </ul>
       )}
 
+      <a className="row plain" href={href({ name: 'adventures' })}>
+        <span className="row-main">
+          <span className="row-title">📖 Premade adventures</span>
+          <span className="row-sub">Ready-to-run original adventures with a scene-by-scene guide</span>
+        </span>
+        <span className="chev">›</span>
+      </a>
+
       <a className="row plain" href={href({ name: 'backup' })}>
         <span className="row-main">
           <span className="row-title">💾 Backup &amp; restore</span>

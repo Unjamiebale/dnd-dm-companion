@@ -11,6 +11,22 @@ export interface Campaign {
   description: string
   createdAt: number
   updatedAt: number
+  /** Set when the campaign was started from a premade adventure. */
+  adventure?: AdventureRun
+}
+
+/** Where the DM is in a premade adventure. */
+export interface AdventureRun {
+  /** The adventure's id (see src/adventures). */
+  id: string
+  /** The scene open now. */
+  scene: string
+  /** Scenes the DM has opened, in the order first opened. */
+  visited: string[]
+  /** The adventure's own keys ("npc:edda") to the campaign entity made from each. */
+  keys: Record<string, string>
+  /** The DM's own notes for each scene. */
+  notes: Record<string, string>
 }
 
 export interface MonsterGroup {

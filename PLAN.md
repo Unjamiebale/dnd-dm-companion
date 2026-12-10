@@ -10,14 +10,14 @@ Safari → Share → "Add to Home Screen". Runs on one phone at the table, works
 - **Code:** GitHub repo, pushed after every change
 - **Secrets:** no API keys or credentials ever go in the repo; keys are entered in the app and kept only on the device
 - **Sign-in:** none — no PIN, lock or accounts; anyone holding the phone can open every screen
-- **Rules content:** D&D SRD 5.2 (CC-BY-4.0) + original adventures (no copyrighted WotC adventures)
+- **Rules content:** D&D SRD 5.2 (CC-BY-4.0), plus the few SRD 5.1 monsters 5.2 dropped (also CC-BY-4.0), + original adventures (no copyrighted WotC adventures or DMG tables)
 
 ## Stages — each one must be checked off by Ben before the next begins
 
 - [x] **Stage 0 – Setup:** Node.js + GitHub CLI, project scaffold, git repo, GitHub Pages deploy, blank app on iPhone home screen
 - [x] **Stage 1 – Campaign builder:** campaigns, sessions, locations, NPCs, monsters, encounters, items, notes; saved on-device; export/import backup
 - [x] **Stage 2 – DM toolkit:** dice roller, initiative/combat tracker (HP, conditions), SRD monster/spell reference, name & loot generators
-- [ ] **Stage 3 – Premade campaigns (human DM):** 1–2 original adventures with a guided scene-by-scene runner
+- [ ] **Stage 3 – Premade campaigns (human DM):** 1–2 original adventures with a guided scene-by-scene runner — *built, waiting for Ben to check off*
 - [ ] **Stage 4 – Party & characters:** player characters, stats, inventory, party overview
 - [ ] **Stage 5 – Bot DM:** scripted offline mode + Claude AI mode + local network AI mode (switchable), wired into dice/combat/characters
   - Local AI: connect to a model server on a PC on the home network (e.g. Ollama or LM Studio) by address; no internet or API key needed

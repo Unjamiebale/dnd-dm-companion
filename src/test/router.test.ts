@@ -18,6 +18,11 @@ const routes: Route[] = [
   { name: 'refItem', section: 'monsters', id: 'adult-red-dragon' },
   { name: 'gen', section: 'loot' },
   { name: 'credits' },
+  { name: 'adventures' },
+  { name: 'adventure', aid: 'ember-toll' },
+  { name: 'run', cid: 'c1' },
+  { name: 'run', cid: 'c1', scene: 'tunnel' },
+  { name: 'outline', cid: 'c1' },
 ]
 
 describe('router', () => {

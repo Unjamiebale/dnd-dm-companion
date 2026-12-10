@@ -1,5 +1,5 @@
 import { KIND_DEFS } from './schema'
-import { type Campaign, type Entity, type FieldValue, isKind } from './types'
+import { type AdventureRun, type Campaign, type Entity, type FieldValue, isKind } from './types'
 
 export const BACKUP_APP = 'dnd-dm-companion'
 export const BACKUP_VERSION = 1
@@ -33,6 +33,21 @@ export class BackupError extends Error {}
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
 const time = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
+
+const strMap = (v: unknown): Record<string, string> =>
+  isObj(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string')) : {}
+
+/** A premade adventure's progress, or undefined if it is missing or malformed. */
+function cleanRun(v: unknown): AdventureRun | undefined {
+  if (!isObj(v) || typeof v.id !== 'string' || !v.id) return undefined
+  return {
+    id: v.id,
+    scene: text(v.scene),
+    visited: Array.isArray(v.visited) ? v.visited.filter((x): x is string => typeof x === 'string') : [],
+    keys: strMap(v.keys),
+    notes: strMap(v.notes),
+  }
+}
 
 /** Keep only fields the app knows, with the right shape, so a bad file can't break the screens. */
 function cleanFields(kind: Entity['kind'], raw: unknown): Record<string, FieldValue> {
@@ -97,12 +112,14 @@ export function parseBackup(json: string): Backup {
   const campaigns: Campaign[] = []
   for (const c of data.campaigns) {
     if (!isObj(c) || typeof c.id !== 'string' || !c.id) continue
+    const adventure = cleanRun(c.adventure)
     campaigns.push({
       id: c.id,
       name: text(c.name) || 'Untitled campaign',
       description: text(c.description),
       createdAt: time(c.createdAt, now),
       updatedAt: time(c.updatedAt, now),
+      ...(adventure ? { adventure } : {}),
     })
   }
   const campaignIds = new Set(campaigns.map((c) => c.id))

@@ -18,6 +18,10 @@ export type Route =
   | { name: 'refItem'; section: RefSection; id: string }
   | { name: 'gen'; section: GenSection }
   | { name: 'credits' }
+  | { name: 'adventures' }
+  | { name: 'adventure'; aid: string }
+  | { name: 'run'; cid: string; scene?: string }
+  | { name: 'outline'; cid: string }
 
 export const REF_SECTIONS = ['monsters', 'spells', 'conditions', 'items'] as const
 export type RefSection = (typeof REF_SECTIONS)[number]
@@ -37,12 +41,15 @@ export function parseRoute(hash: string): Route {
     const section = isRef(parts[1]) ? parts[1] : 'monsters'
     return parts[2] ? { name: 'refItem', section, id: parts[2] } : { name: 'ref', section }
   }
+  if (parts[0] === 'adventures') return parts[1] ? { name: 'adventure', aid: parts[1] } : { name: 'adventures' }
   if (parts[0] === 'gen') return { name: 'gen', section: isGen(parts[1]) ? parts[1] : 'names' }
   if (parts[0] !== 'c' || !parts[1]) return { name: 'home' }
   const cid = parts[1]
   if (cid === 'new') return { name: 'campaignNew' }
   if (parts.length === 2) return { name: 'campaign', cid }
   if (parts[2] === 'edit' && parts.length === 3) return { name: 'campaignEdit', cid }
+  if (parts[2] === 'run') return parts[3] ? { name: 'run', cid, scene: parts[3] } : { name: 'run', cid }
+  if (parts[2] === 'outline') return { name: 'outline', cid }
   const kind = parts[2]
   if (!isKind(kind)) return { name: 'campaign', cid }
   if (parts.length === 3) return { name: 'list', cid, kind }
@@ -87,6 +94,14 @@ export function href(route: Route): string {
       return `#/gen/${route.section}`
     case 'credits':
       return '#/credits'
+    case 'adventures':
+      return '#/adventures'
+    case 'adventure':
+      return `#/adventures/${enc(route.aid)}`
+    case 'run':
+      return `#/c/${enc(route.cid)}/run${route.scene ? `/${enc(route.scene)}` : ''}`
+    case 'outline':
+      return `#/c/${enc(route.cid)}/outline`
   }
 }
 
@@ -103,7 +118,13 @@ export function parentRoute(route: Route): Route | null {
       return { name: 'combat' }
     case 'refItem':
       return { name: 'ref', section: route.section }
+    case 'adventure':
+      return { name: 'adventures' }
+    case 'run':
+    case 'outline':
+      return { name: 'campaign', cid: route.cid }
     case 'credits':
+    case 'adventures':
     case 'backup':
     case 'campaignNew':
     case 'campaign':

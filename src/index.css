@@ -577,3 +577,58 @@ button.row:disabled { opacity: 0.5; }
 }
 .name-list button.on { border-color: var(--gold); color: var(--gold); }
 .loot ul { padding-left: 20px; margin: 0 0 12px; line-height: 1.5; }
+
+/* ---------- premade adventures ---------- */
+p.chips { margin: 0 0 12px; }
+p.chips .chip { padding: 4px 12px; }
+.chip.link { color: var(--ink); text-decoration: none; }
+.card h3, .card h4 { margin: 0 0 8px; font-size: 1rem; color: var(--gold); }
+.card h4 { margin-top: 10px; font-size: 0.9rem; }
+.card h3 a { color: inherit; }
+.read-aloud {
+  background: #f1e2c2;
+  color: #2b1d14;
+  border-left: 5px solid var(--gold);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+.read-aloud h3 {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a5420;
+}
+.read-aloud p { margin: 0 0 8px; font-style: italic; }
+.read-aloud p:last-child { margin-bottom: 0; }
+.read-aloud .rules { color: inherit; }
+.runner .eyebrow { margin: 0 0 2px; }
+.scene-notes { margin-bottom: 14px; }
+.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.checks li { display: flex; gap: 10px; align-items: baseline; }
+.dc {
+  flex: none;
+  min-width: 52px;
+  text-align: center;
+  background: var(--panel-2);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.encounter-card .btn { margin-top: 10px; }
+.scene-notes-input { width: 100%; }
+.scene-next { margin: 18px 0 8px; display: flex; flex-direction: column; gap: 8px; }
+.scene-next .section-title { margin-bottom: 0; }
+.next-btn { justify-content: flex-start; text-align: left; }
+.fold summary { cursor: pointer; color: var(--gold); font-size: 1rem; }
+.fold[open] summary { margin-bottom: 8px; }
+.fold h3 { font-size: 0.9rem; margin: 10px 0 4px; }
+.plain-list { margin: 0; padding-left: 22px; }
+.row.current { border-color: var(--gold); }
+.continue-card { border-color: var(--gold); }

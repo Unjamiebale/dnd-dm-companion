@@ -4,6 +4,7 @@ import { KIND_DEFS } from '../data/schema'
 import { KINDS } from '../data/types'
 import { href } from '../router'
 import { NotFound } from '../components/NotFound'
+import { findScene, getAdventure } from '../adventures'
 import { sortEntities, useCampaign } from './common'
 
 export function CampaignHome({ cid }: { cid: string }) {
@@ -16,6 +17,9 @@ export function CampaignHome({ cid }: { cid: string }) {
   const nextSession = sortEntities(entities.filter((e) => e.kind === 'session' && e.fields.status !== 'Played'))[0]
   const pinned = sortEntities(entities.filter((e) => e.kind === 'note' && e.fields.pinned === true))
   const entityHref = (e: (typeof entities)[number]) => href({ name: 'entity', cid, kind: e.kind, id: e.id })
+  const run = campaign.adventure
+  const adv = getAdventure(run?.id)
+  const current = adv && run ? findScene(adv, run.scene) : undefined
 
   return (
     <>
@@ -60,6 +64,13 @@ export function CampaignHome({ cid }: { cid: string }) {
           )
         ) : (
           <>
+            {adv && (
+              <a className="card link-card continue-card" href={href({ name: 'run', cid })}>
+                <span className="eyebrow">{run?.visited.length ? 'Continue the adventure' : 'Begin the adventure'}</span>
+                <span className="row-title">▸ {current?.scene.title ?? adv.title}</span>
+                {current && <span className="row-sub">{current.chapter.title}</span>}
+              </a>
+            )}
             {nextSession && (
               <a className="card link-card" href={entityHref(nextSession)}>
                 <span className="eyebrow">Next session</span>

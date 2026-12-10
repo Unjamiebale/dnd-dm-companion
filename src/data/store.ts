@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import * as db from './db'
 import { KIND_DEFS, withoutRef } from './schema'
-import type { Campaign, Entity, FieldValue, Kind } from './types'
+import type { AdventureRun, Campaign, Entity, FieldValue, Kind } from './types'
 
 export interface State {
   loaded: boolean
@@ -52,6 +52,7 @@ export async function saveCampaign(input: { id?: string; name: string; descripti
     description: input.description,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
+    ...(existing?.adventure ? { adventure: existing.adventure } : {}),
   }
   await db.putCampaign(campaign)
   set({
@@ -60,6 +61,15 @@ export async function saveCampaign(input: { id?: string; name: string; descripti
       : [...state.campaigns, campaign],
   })
   return campaign
+}
+
+/** Change where the DM is in a premade adventure. */
+export async function updateAdventureRun(cid: string, change: (run: AdventureRun) => AdventureRun): Promise<void> {
+  const c = state.campaigns.find((x) => x.id === cid)
+  if (!c?.adventure) return
+  const next: Campaign = { ...c, adventure: change(c.adventure), updatedAt: Date.now() }
+  set({ campaigns: state.campaigns.map((x) => (x.id === cid ? next : x)) })
+  await db.putCampaign(next)
 }
 
 export async function removeCampaign(id: string): Promise<void> {
