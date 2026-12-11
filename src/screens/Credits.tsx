@@ -58,7 +58,13 @@ SOFTWARE.`}
         </pre>
 
         <h2>Generators</h2>
-        <p className="muted">The name and loot tables are original to this app.</p>
+        <p className="muted">
+          The name, loot, personality and monster-twist tables are original to this app. The species, classes and backgrounds offered when
+          making a character are summarized from the SRD 5.2.
+        </p>
+
+        <h2>Read aloud and dictation</h2>
+        <p className="muted">Reading aloud and the 🎤 button use the voices and dictation built into your phone.</p>
 
         <h2>Bot DM</h2>
         <p className="muted">

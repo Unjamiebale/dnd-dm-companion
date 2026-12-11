@@ -9,6 +9,13 @@ import { useSrd } from '../srd/srd'
 import { type Loot, type Tier, TIERS, generateLoot, lootValueGp } from '../tools/loot'
 import { NAME_STYLES, type NameStyle, makeName, placeName, tavernName } from '../tools/names'
 import { persisted } from '../tools/persisted'
+import { StatBlock } from '../components/StatBlock'
+import { SpeakButton } from '../components/Speech'
+import { CLASSES, SPECIES } from '../data/options'
+import { type SrdMonster, crLabel } from '../srd/srd'
+import { type GenCharacter, MONSTER_TWISTS, generateCharacter, npcFields } from '../tools/charGen'
+import { pick } from '../tools/rng'
+import { MonsterActions } from './RefDetail'
 
 type Style = NameStyle | 'tavern' | 'place'
 const STYLE_LABELS: [Style, string][] = [
@@ -160,6 +167,209 @@ function LootView() {
   )
 }
 
+const charState = persisted('dmc.genChar', {
+  level: 1,
+  species: '',
+  cls: '',
+  scores: 'standard' as 'standard' | 'rolled',
+  made: null as GenCharacter | null,
+})
+
+const ABILITY_LABELS = [
+  ['str', 'STR'],
+  ['dex', 'DEX'],
+  ['con', 'CON'],
+  ['int', 'INT'],
+  ['wis', 'WIS'],
+  ['cha', 'CHA'],
+] as const
+
+function CharacterView() {
+  const s = charState.use()
+  const set = (patch: Partial<typeof s>) => charState.set({ ...s, ...patch })
+  const c = s.made
+  // Old saved results from before an update might not have the expected shape.
+  const ok = c && c.fields && c.species && c.cls
+  const f = ok ? c.fields : null
+  const abilities = f?.abilities as Record<string, number> | undefined
+  const mod = (n: number) => {
+    const m = Math.floor((n - 10) / 2)
+    return m >= 0 ? `+${m}` : `${m}`
+  }
+
+  return (
+    <>
+      <div className="gen-options">
+        <label className="mini-field">
+          <span>Species</span>
+          <select value={s.species} onChange={(e) => set({ species: e.target.value })}>
+            <option value="">Any</option>
+            {SPECIES.map((x) => (
+              <option key={x.name}>{x.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="mini-field">
+          <span>Class</span>
+          <select value={s.cls} onChange={(e) => set({ cls: e.target.value })}>
+            <option value="">Any</option>
+            {CLASSES.map((x) => (
+              <option key={x.name}>{x.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="mini-field">
+          <span>Level</span>
+          <select value={s.level} onChange={(e) => set({ level: Number(e.target.value) })}>
+            {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+        <label className="mini-field">
+          <span>Scores</span>
+          <select value={s.scores} onChange={(e) => set({ scores: e.target.value as 'standard' | 'rolled' })}>
+            <option value="standard">Standard</option>
+            <option value="rolled">Roll 4d6</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" className="btn full" onClick={() => set({ made: generateCharacter(s) })}>
+        🧙 Make a character
+      </button>
+
+      {ok && f && (
+        <section className="card gen-char">
+          <h2>{c.name}</h2>
+          <p className="sb-sub">
+            {c.species.name}
+            {c.lineage && ` (${c.lineage})`} {c.cls.name} {String(f.level)} · {String(f.background)} · {String(f.alignment)}
+          </p>
+          <dl className="sb-lines">
+            <dt>AC</dt>
+            <dd>{String(f.ac)}</dd>
+            <dt>HP</dt>
+            <dd>
+              {String(f.maxHp)} ({String(f.hitDice)})
+            </dd>
+            <dt>Speed</dt>
+            <dd>{String(f.speed)}</dd>
+          </dl>
+          {abilities && (
+            <div className="abilities">
+              {ABILITY_LABELS.map(([k, l]) => (
+                <div key={k} className="ability">
+                  <span>{l}</span>
+                  <strong>{abilities[k]}</strong>
+                  <small>{mod(abilities[k])}</small>
+                </div>
+              ))}
+            </div>
+          )}
+          <dl className="sb-lines">
+            <dt>Skills</dt>
+            <dd>{(f.skills as string[]).join(', ')}</dd>
+            <dt>Languages</dt>
+            <dd>{String(f.languages)}</dd>
+          </dl>
+          <div className="prose-row">
+            <p className="prose">
+              {c.appearance}
+              {'\n\n'}
+              {c.personality}
+            </p>
+            <SpeakButton text={`${c.name}. ${c.appearance} ${c.personality}`} />
+          </div>
+          <SaveToCampaign
+            label="Save as player character"
+            onSave={(cid) => {
+              setDraft({ kind: 'character', name: c.name, fields: c.fields })
+              navigate({ name: 'entityNew', cid, kind: 'character' })
+            }}
+          />
+          <SaveToCampaign
+            label="Save as NPC"
+            onSave={(cid) => {
+              setDraft({ kind: 'npc', name: c.name, fields: npcFields(c) })
+              navigate({ name: 'entityNew', cid, kind: 'npc' })
+            }}
+          />
+          <p className="hint">Saving opens it so you can change anything first. Features, training and spells are filled in on the sheet.</p>
+        </section>
+      )}
+    </>
+  )
+}
+
+const MONSTER_TYPES = ['Aberration', 'Beast', 'Celestial', 'Construct', 'Dragon', 'Elemental', 'Fey', 'Fiend', 'Giant', 'Humanoid', 'Monstrosity', 'Ooze', 'Plant', 'Undead']
+const CR_BANDS: { label: string; min: number; max: number }[] = [
+  { label: 'Any', min: 0, max: 30 },
+  { label: 'CR 0–1', min: 0, max: 1 },
+  { label: 'CR 2–4', min: 2, max: 4 },
+  { label: 'CR 5–10', min: 5, max: 10 },
+  { label: 'CR 11+', min: 11, max: 30 },
+]
+const monsterState = persisted('dmc.genMonster', { band: 1, type: '', id: '', twist: '' })
+
+function MonsterView() {
+  const s = monsterState.use()
+  const monsters = useSrd('monsters')
+  const set = (patch: Partial<typeof s>) => monsterState.set({ ...s, ...patch })
+  const band = CR_BANDS[s.band] ?? CR_BANDS[0]
+  const matches = (monsters.data ?? []).filter(
+    (m) => m.cr >= band.min && m.cr <= band.max && (!s.type || m.type.toLowerCase().includes(s.type.toLowerCase())),
+  )
+  const m: SrdMonster | undefined = monsters.data?.find((x) => x.id === s.id)
+
+  return (
+    <>
+      <div className="segmented" role="group" aria-label="Challenge">
+        {CR_BANDS.map((b, i) => (
+          <button key={b.label} type="button" className={s.band === i ? 'on' : ''} aria-pressed={s.band === i} onClick={() => set({ band: i })}>
+            {b.label}
+          </button>
+        ))}
+      </div>
+      <label className="mini-field wide">
+        <span>Type</span>
+        <select value={s.type} onChange={(e) => set({ type: e.target.value })}>
+          <option value="">Any type</option>
+          {MONSTER_TYPES.map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        className="btn full"
+        disabled={!matches.length}
+        onClick={() => set({ id: pick(matches).id, twist: pick(MONSTER_TWISTS) })}
+      >
+        🐉 {matches.length || !monsters.data ? 'Find a monster' : 'No monsters match'}
+      </button>
+      {monsters.error && <p className="notice error">Couldn't load monsters: {monsters.error}</p>}
+      {monsters.data && <p className="hint center">{matches.length} monsters to pick from.</p>}
+
+      {m && (
+        <>
+          <section className="card">
+            <h2>
+              <a href={href({ name: 'refItem', section: 'monsters', id: m.id })}>{m.name}</a> <span className="muted">CR {crLabel(m.cr)}</span>
+            </h2>
+            <p className="twist">
+              <strong>Twist:</strong> {s.twist}
+            </p>
+            <StatBlock m={m} />
+          </section>
+          <MonsterActions m={m} />
+        </>
+      )}
+    </>
+  )
+}
+
+const GEN_LABELS: Record<GenSection, string> = { names: 'Names', character: 'People', monster: 'Monsters', loot: 'Loot' }
+
 export function Generate({ section }: { section: GenSection }) {
   return (
     <>
@@ -168,11 +378,11 @@ export function Generate({ section }: { section: GenSection }) {
         <nav className="segmented" aria-label="Generators">
           {GEN_SECTIONS.map((g) => (
             <a key={g} href={href({ name: 'gen', section: g })} className={g === section ? 'on' : ''} aria-current={g === section ? 'page' : undefined}>
-              {g === 'names' ? 'Names' : 'Loot'}
+              {GEN_LABELS[g]}
             </a>
           ))}
         </nav>
-        {section === 'names' ? <Names /> : <LootView />}
+        {section === 'names' ? <Names /> : section === 'character' ? <CharacterView /> : section === 'monster' ? <MonsterView /> : <LootView />}
       </main>
     </>
   )

@@ -1,11 +1,16 @@
 import { formatDate } from '../format'
 import { ABILITY_NAMES, SKILLS, summary } from './character'
+import { ALIGNMENTS, BACKGROUNDS, CLASSES, LANGUAGES, SPECIES, findSpecies } from './options'
 import type { Abilities, Entity, FieldValue, Kind, MonsterGroup } from './types'
 
 export type FieldDef = { key: string; label: string; hint?: string } & (
   | { type: 'text' | 'textarea' | 'date' }
   | { type: 'number'; min?: number }
   | { type: 'select'; options: string[] }
+  /** Pick from a list, or choose "Other" and type anything. Options may depend on the other fields. */
+  | { type: 'choice'; options: readonly string[] | ((fields: Record<string, FieldValue>) => readonly string[]) }
+  /** A comma-separated string, built by tapping options or typing extras. */
+  | { type: 'tags'; options: readonly string[] }
   | { type: 'check' }
   | { type: 'ref'; to: Kind }
   | { type: 'refs'; to: Kind }
@@ -49,11 +54,17 @@ export const KIND_DEFS: Record<Kind, KindDef> = {
     nameLabel: 'Character name',
     fields: [
       { key: 'player', label: 'Player', type: 'text', hint: 'Who plays them' },
-      { key: 'species', label: 'Species', type: 'text', hint: 'Human, Elf, Dwarf…' },
-      { key: 'class', label: 'Class', type: 'text', hint: 'e.g. Fighter, or Rogue/Wizard' },
+      { key: 'species', label: 'Species', type: 'choice', options: SPECIES.map((s) => s.name) },
+      {
+        key: 'lineage',
+        label: 'Lineage or ancestry',
+        type: 'choice',
+        options: (f) => findSpecies(f.species)?.lineages?.options ?? [],
+      },
+      { key: 'class', label: 'Class', type: 'choice', options: CLASSES.map((c) => c.name), hint: 'e.g. Rogue/Wizard' },
       { key: 'level', label: 'Level', type: 'number', min: 1 },
-      { key: 'background', label: 'Background', type: 'text' },
-      { key: 'alignment', label: 'Alignment', type: 'text' },
+      { key: 'background', label: 'Background', type: 'choice', options: BACKGROUNDS.map((b) => b.name) },
+      { key: 'alignment', label: 'Alignment', type: 'choice', options: ALIGNMENTS },
       { key: 'ac', label: 'Armor class', type: 'number', min: 0 },
       { key: 'maxHp', label: 'Hit point maximum', type: 'number', min: 0 },
       { key: 'hp', label: 'Current hit points', type: 'number', min: 0, hint: 'Leave empty for full' },
@@ -66,7 +77,7 @@ export const KIND_DEFS: Record<Kind, KindDef> = {
       { key: 'skills', label: 'Skill proficiencies', type: 'picks', options: SKILLS.map((s) => s.name) },
       { key: 'expertise', label: 'Expertise (double proficiency)', type: 'picks', options: SKILLS.map((s) => s.name) },
       { key: 'spellAbility', label: 'Spellcasting ability', type: 'select', options: ['Intelligence', 'Wisdom', 'Charisma'] },
-      { key: 'languages', label: 'Languages', type: 'text' },
+      { key: 'languages', label: 'Languages', type: 'tags', options: LANGUAGES },
       { key: 'proficiencies', label: 'Armor, weapon & tool training', type: 'textarea' },
       { key: 'features', label: 'Features & traits', type: 'textarea' },
       { key: 'spells', label: 'Spells', type: 'textarea', hint: 'Prepared spells and slots' },
@@ -120,7 +131,7 @@ export const KIND_DEFS: Record<Kind, KindDef> = {
     nameLabel: 'Name',
     fields: [
       { key: 'role', label: 'Role', type: 'text', hint: 'Innkeeper, villain, quest giver…' },
-      { key: 'race', label: 'Species', type: 'text' },
+      { key: 'race', label: 'Species', type: 'choice', options: [...SPECIES.map((s) => s.name), 'Goblin', 'Hobgoblin', 'Kobold', 'Gnoll'] },
       { key: 'location', label: 'Found at', type: 'ref', to: 'location' },
       { key: 'attitude', label: 'Attitude', type: 'select', options: ['Friendly', 'Indifferent', 'Hostile'] },
       { key: 'appearance', label: 'Appearance', type: 'textarea' },

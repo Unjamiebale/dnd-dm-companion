@@ -1,5 +1,9 @@
+import { type ReactNode, useState } from 'react'
 import { ABILITY_KEYS, type FieldDef, abilityMod, defaultAbilities } from '../data/schema'
 import { COIN_KINDS, coinsOf } from '../data/character'
+import { optionInfo } from '../data/options'
+import { MicButton } from './Speech'
+import { appendText } from '../tools/speech'
 import type { Abilities, Entity, FieldValue, InventoryItem, MonsterGroup } from '../data/types'
 
 interface Props {
@@ -9,12 +13,14 @@ interface Props {
   /** Entities in this campaign, for link pickers. */
   entities: Entity[]
   selfId?: string
+  /** The whole entry being edited, for options that depend on other boxes. */
+  fields?: Record<string, FieldValue>
 }
 
 const COUNTS = Array.from({ length: 30 }, (_, i) => i + 1)
 const byName = (a: Entity, b: Entity) => a.name.localeCompare(b.name)
 
-export function FieldInput({ def, value, onChange, entities, selfId }: Props) {
+export function FieldInput({ def, value, onChange, entities, selfId, fields = {} }: Props) {
   const id = `f-${def.key}`
   const label = (
     <label className="field-label" htmlFor={id}>
@@ -40,7 +46,10 @@ export function FieldInput({ def, value, onChange, entities, selfId }: Props) {
     case 'textarea':
       return (
         <div className="field">
-          {label}
+          <div className="label-row">
+            {label}
+            <MicButton onText={(w) => onChange(appendText(typeof value === 'string' ? value : '', w))} />
+          </div>
           <textarea
             id={id}
             rows={4}
@@ -76,6 +85,14 @@ export function FieldInput({ def, value, onChange, entities, selfId }: Props) {
           </select>
         </div>
       )
+    case 'choice': {
+      const options = typeof def.options === 'function' ? def.options(fields) : def.options
+      const v = typeof value === 'string' ? value : ''
+      if (options.length === 0 && !v) return null
+      return <ChoiceInput id={id} label={label} fieldKey={def.key} options={options} value={v} hint={def.hint} onChange={onChange} />
+    }
+    case 'tags':
+      return <TagsInput id={id} label={def.label} options={def.options} value={typeof value === 'string' ? value : ''} onChange={onChange} />
     case 'check':
       return (
         <label className="field check">
@@ -294,4 +311,118 @@ export function FieldInput({ def, value, onChange, entities, selfId }: Props) {
       )
     }
   }
+}
+
+const OTHER = '\u0000other'
+
+/** A list to pick from, with "Other…" to type something not on it. */
+function ChoiceInput(props: {
+  id: string
+  label: ReactNode
+  fieldKey: string
+  options: readonly string[]
+  value: string
+  hint?: string
+  onChange: (v: FieldValue) => void
+}) {
+  const { id, label, fieldKey, options, value, hint, onChange } = props
+  const listed = options.find((o) => o.toLowerCase() === value.trim().toLowerCase())
+  const [typing, setTyping] = useState(!!value && !listed)
+  const other = typing || (!!value && !listed)
+  const info = listed ? optionInfo(fieldKey, listed) : null
+  return (
+    <div className="field">
+      {label}
+      <select
+        id={id}
+        value={other ? OTHER : (listed ?? '')}
+        onChange={(e) => {
+          if (e.target.value === OTHER) {
+            setTyping(true)
+            onChange('')
+          } else {
+            setTyping(false)
+            onChange(e.target.value)
+          }
+        }}
+      >
+        <option value="">— Choose —</option>
+        {options.map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+        <option value={OTHER}>Other (type your own)…</option>
+      </select>
+      {other && (
+        <input
+          className="other-input"
+          aria-label={`Your own ${fieldKey}`}
+          value={value}
+          placeholder={hint ?? 'Type it here'}
+          autoFocus={typing && !value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+      {info && <p className="hint option-info">{info}</p>}
+    </div>
+  )
+}
+
+const splitTags = (v: string) =>
+  v
+    .split(/[,;]/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+
+/** Tap options to add or remove them; extras can be typed in. Stored as "A, B, C". */
+function TagsInput(props: { id: string; label: string; options: readonly string[]; value: string; onChange: (v: FieldValue) => void }) {
+  const { id, label, options, value, onChange } = props
+  const [extra, setExtra] = useState('')
+  const tags = splitTags(value)
+  const has = (o: string) => tags.some((t) => t.toLowerCase() === o.toLowerCase())
+  const set = (list: string[]) => onChange(list.join(', '))
+  const custom = tags.filter((t) => !options.some((o) => o.toLowerCase() === t.toLowerCase()))
+  const addExtra = () => {
+    const more = splitTags(extra).filter((t) => !has(t))
+    if (more.length) set([...tags, ...more])
+    setExtra('')
+  }
+  return (
+    <fieldset className="field">
+      <legend className="field-label">{label}</legend>
+      <div className="chip-picker">
+        {[...options, ...custom].map((o) => {
+          const on = has(o)
+          return (
+            <button
+              key={o}
+              type="button"
+              className={on ? 'cond on' : 'cond'}
+              aria-pressed={on}
+              onClick={() => set(on ? tags.filter((t) => t.toLowerCase() !== o.toLowerCase()) : [...tags, o])}
+            >
+              {o}
+            </button>
+          )
+        })}
+      </div>
+      <div className="tag-add">
+        <input
+          id={id}
+          aria-label={`Add another to ${label}`}
+          placeholder="Add another…"
+          value={extra}
+          onChange={(e) => setExtra(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              addExtra()
+            }
+          }}
+        />
+        <button type="button" className="btn small secondary" disabled={!extra.trim()} onClick={addExtra}>
+          Add
+        </button>
+      </div>
+    </fieldset>
+  )
 }

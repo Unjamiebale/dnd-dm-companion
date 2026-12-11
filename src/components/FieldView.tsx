@@ -4,6 +4,7 @@ import { ABILITY_KEYS, type FieldDef, abilityMod } from '../data/schema'
 import { COIN_KINDS, coinsOf } from '../data/character'
 import type { Abilities, Entity, FieldValue, InventoryItem, MonsterGroup } from '../data/types'
 import { href } from '../router'
+import { SpeakButton } from './Speech'
 
 function EntityLink({ e }: { e: Entity }) {
   return <a href={href({ name: 'entity', cid: e.campaignId, kind: e.kind, id: e.id })}>{e.name}</a>
@@ -20,7 +21,13 @@ export function FieldView({ def, value, byId }: { def: FieldDef; value: FieldVal
       body = typeof value === 'number' ? String(value) : null
       break
     case 'textarea':
-      body = typeof value === 'string' && value.trim() ? <div className="prose">{value}</div> : null
+      body =
+        typeof value === 'string' && value.trim() ? (
+          <div className="prose-row">
+            <div className="prose">{value}</div>
+            <SpeakButton text={value} />
+          </div>
+        ) : null
       break
     case 'date':
       body = typeof value === 'string' && value ? formatDate(value) : null

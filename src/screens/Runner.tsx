@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NotFound } from '../components/NotFound'
 import { RulesText } from '../components/RulesText'
+import { SpeakButton } from '../components/Speech'
 import { TopBar } from '../components/TopBar'
 import { allScenes, findScene, getAdventure, runKey } from '../adventures'
 import type { Adventure } from '../adventures/types'
@@ -81,7 +82,9 @@ export function Runner({ cid, scene: sceneId }: { cid: string; scene?: string })
 
         {scene.read && scene.read.length > 0 && (
           <section className="read-aloud">
-            <h3>Read aloud</h3>
+            <h3>
+              Read aloud <SpeakButton text={scene.read.join('\n\n')} />
+            </h3>
             {scene.read.map((p, i) => (
               <p key={i}>{p}</p>
             ))}

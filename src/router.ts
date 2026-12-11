@@ -27,7 +27,7 @@ export type Route =
 
 export const REF_SECTIONS = ['monsters', 'spells', 'conditions', 'items'] as const
 export type RefSection = (typeof REF_SECTIONS)[number]
-export const GEN_SECTIONS = ['names', 'loot'] as const
+export const GEN_SECTIONS = ['names', 'character', 'monster', 'loot'] as const
 export type GenSection = (typeof GEN_SECTIONS)[number]
 
 const isRef = (s: string | undefined): s is RefSection => (REF_SECTIONS as readonly (string | undefined)[]).includes(s)

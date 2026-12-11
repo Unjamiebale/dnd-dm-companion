@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { NotFound } from '../components/NotFound'
 import { RulesText } from '../components/RulesText'
+import { MicButton, SpeakButton } from '../components/Speech'
+import { appendText, canSpeak, speak, speechPrefs, stopSpeaking, unlockSpeech } from '../tools/speech'
 import { TopBar } from '../components/TopBar'
 import { activeTurn, checkMode, checkTargets, rollCheck, type CheckRoll } from '../bot/tools'
 import { advance, begin, forgetNote, newChapter, resolveCheck, say, useBusy } from '../bot/engine'
@@ -31,6 +33,18 @@ export function BotDm({ cid }: { cid: string }) {
     bottom.current?.scrollIntoView({ block: 'end' })
   }, [count, busy])
 
+  // Read new DM replies aloud when that's switched on (not the old ones when the page opens).
+  const speech = speechPrefs.use()
+  const lastDm = [...log.entries].reverse().find((e) => e.t === 'dm' && e.text)
+  const lastDmId = lastDm?.id ?? ''
+  const seenDm = useRef(lastDmId)
+  useEffect(() => {
+    if (lastDmId === seenDm.current) return
+    seenDm.current = lastDmId
+    if (speech.autoRead && lastDm?.t === 'dm') speak(lastDm.text)
+  }, [lastDmId, lastDm, speech.autoRead])
+  useEffect(() => stopSpeaking, [])
+
   if (!campaign) return <NotFound what="campaign" />
 
   const party = partyOf(cid, entities)
@@ -43,6 +57,7 @@ export function BotDm({ cid }: { cid: string }) {
 
   const send = (t: string) => {
     if (!t.trim()) return
+    if (speech.autoRead) unlockSpeech()
     setText('')
     void say(cid, who, t)
   }
@@ -62,6 +77,20 @@ export function BotDm({ cid }: { cid: string }) {
         <p className="bot-mode muted">
           🤖 {MODE_LABEL[settings.mode]}
           {model ? ` · ${model}` : ''}
+          {canSpeak() && (
+            <button
+              type="button"
+              className={speech.autoRead ? 'chip on read-toggle' : 'chip read-toggle'}
+              aria-pressed={speech.autoRead}
+              onClick={() => {
+                if (speech.autoRead) stopSpeaking()
+                else unlockSpeech()
+                speechPrefs.set({ ...speech, autoRead: !speech.autoRead })
+              }}
+            >
+              🔊 Read aloud {speech.autoRead ? 'on' : 'off'}
+            </button>
+          )}
         </p>
         {notReady && (
           <p className="notice error">
@@ -81,7 +110,15 @@ export function BotDm({ cid }: { cid: string }) {
                 playing.
               </p>
             )}
-            <button type="button" className="btn" disabled={busy || !!notReady} onClick={() => void begin(cid)}>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || !!notReady}
+              onClick={() => {
+                if (speech.autoRead) unlockSpeech()
+                void begin(cid)
+              }}
+            >
               Begin the story
             </button>
           </div>
@@ -131,6 +168,7 @@ export function BotDm({ cid }: { cid: string }) {
                 send(text)
               }}
             >
+              <MicButton disabled={busy || pending.length > 0} onText={(w) => setText((t) => appendText(t, w))} />
               <textarea
                 rows={2}
                 placeholder={pending.length ? 'Roll the check above first…' : who ? `What does ${who} do?` : 'What do you do?'}
@@ -201,6 +239,7 @@ function EntryView({ e }: { e: BotEntry }) {
       return e.text ? (
         <div className="bubble dm">
           <RulesText text={e.text} label="Bot DM" />
+          <SpeakButton text={e.text} />
         </div>
       ) : null
     case 'result':

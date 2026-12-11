@@ -21,6 +21,10 @@ const HALFLING_A = ['Apple', 'Barley', 'Bramble', 'Butter', 'Clover', 'Good', 'H
 const HALFLING_B = ['barrel', 'bottom', 'bough', 'brook', 'burrow', 'foot', 'hill', 'leaf', 'pot', 'wick']
 const ELF_SURNAME_A = ['Amber', 'Dawn', 'Dusk', 'Moon', 'Silver', 'Star', 'Summer', 'Wind', 'Willow', 'Mist']
 const ELF_SURNAME_B = ['blossom', 'brook', 'gleam', 'leaf', 'song', 'whisper', 'shade', 'petal', 'glade']
+const DRAGON_CLAN_A = ['Ash', 'Brass', 'Cinder', 'Ember', 'Flame', 'Frost', 'Scale', 'Storm', 'Thunder', 'Venom', 'Wyrm']
+const DRAGON_CLAN_B = ['born', 'claw', 'crest', 'fang', 'heart', 'scale', 'tongue', 'wing']
+const GOLIATH_NICK_A = ['Bear', 'Cloud', 'Far', 'High', 'Long', 'Rock', 'Sky', 'Snow', 'Steady', 'True']
+const GOLIATH_NICK_B = ['climber', 'eye', 'hand', 'leaper', 'runner', 'stride', 'thrower', 'walker']
 const ORC_EPITHET = ['the Loud', 'Skullsplitter', 'the Grim', 'Tuskbreaker', 'Ironjaw', 'the Patient', 'Bonechewer', 'One-Eye', 'the Red']
 
 export const NAME_STYLES = {
@@ -71,6 +75,22 @@ export const NAME_STYLES = {
     end: ['ble', 'bo', 'dle', 'gin', 'kin', 'na', 'ni', 'pip', 'sy', 'wick', 'zle'],
     middleChance: 0.35,
     surname: (rng) => pick(['Cog', 'Fizz', 'Gear', 'Spark', 'Tumble', 'Whistle', 'Bright', 'Pocket'], rng) + pick(['bottle', 'button', 'spring', 'sprocket', 'top', 'wit', 'wig', 'nose'], rng),
+  },
+  draconic: {
+    label: 'Dragonborn',
+    start: ['ar', 'bal', 'dar', 'ghe', 'hes', 'kri', 'me', 'nad', 'pan', 'rho', 'sha', 'tor', 'vy', 'zor'],
+    middle: ['a', 'ar', 'e', 'ja', 'or', 'ra', 'zi'],
+    end: ['ash', 'doth', 'gar', 'jhan', 'kas', 'nar', 'rinn', 'thar', 'vax', 'xis', 'zith'],
+    middleChance: 0.45,
+    surname: (rng) => pick(DRAGON_CLAN_A, rng) + pick(DRAGON_CLAN_B, rng),
+  },
+  giant: {
+    label: 'Goliath',
+    start: ['au', 'eg', 'gae', 'ka', 'keo', 'lo', 'ma', 'nal', 'or', 'pa', 'tha', 'va'],
+    middle: ['a', 'e', 'i', 'o'],
+    end: ['ak', 'al', 'gan', 'kath', 'la', 'lo', 'nak', 'ri', 'than', 'vi'],
+    middleChance: 0.3,
+    surname: (rng) => `${pick(GOLIATH_NICK_A, rng)}${pick(GOLIATH_NICK_B, rng)}`,
   },
   infernal: {
     label: 'Fiendish',

@@ -10,7 +10,7 @@ import { type HpMode, itemFields, srdToCombatant, srdToMonsterFields } from '../
 import { SECTION_LABELS, findSrd, type SrdItem, type SrdMonster, type SrdSpell, spellLevelLabel, useSrd } from '../srd/srd'
 import { addToCombat } from '../tools/combatActions'
 
-function MonsterActions({ m }: { m: SrdMonster }) {
+export function MonsterActions({ m }: { m: SrdMonster }) {
   const [count, setCount] = useState(1)
   const [hpMode, setHpMode] = useState<HpMode>('average')
   return (

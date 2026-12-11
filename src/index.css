@@ -774,3 +774,33 @@ p.chips .chip { padding: 4px 12px; }
 .mode-card.on strong { color: var(--gold); }
 .fold code, .hint code { background: var(--panel-2); padding: 1px 5px; border-radius: 5px; font-size: 0.85em; overflow-wrap: anywhere; }
 .fold ol, .fold ul { padding-left: 20px; }
+
+/* Character options, speech and new generators */
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.speak-btn, .mic-btn {
+  flex: none; min-width: 40px; min-height: 40px; padding: 0 8px; border-radius: 10px;
+  background: transparent; border: 1px solid var(--line); color: var(--ink); font-size: 1.05rem; line-height: 1;
+}
+.speak-btn.on, .mic-btn.on { border-color: var(--gold); background: #4a3422; }
+.mic-btn.on { animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 4px rgba(232, 193, 112, 0.25); } }
+.mic-error { display: block; flex-basis: 100%; color: var(--red); font-size: 0.8rem; }
+.say { flex-wrap: wrap; }
+.say .mic-error { order: 9; }
+.bubble.dm { position: relative; padding-right: 48px; }
+.bubble.dm .speak-btn { position: absolute; top: 4px; right: 4px; min-width: 36px; min-height: 36px; border: none; opacity: 0.8; }
+.prose-row { display: flex; gap: 8px; align-items: flex-start; }
+.prose-row .prose { flex: 1; min-width: 0; }
+.read-aloud h3 { display: flex; align-items: center; justify-content: space-between; }
+.read-toggle { margin-left: 8px; font: inherit; font-size: 0.8rem; }
+.other-input { margin-top: 6px; }
+.option-info { margin: 6px 0 0; }
+.tag-add { display: flex; gap: 8px; margin-top: 8px; }
+.tag-add input { flex: 1; min-width: 0; }
+.score-helper { margin: 12px 0 4px; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.gen-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.gen-options select, .mini-field.wide select { min-height: 40px; }
+.gen-char h2 { margin-bottom: 2px; }
+.gen-char .save-to { margin-top: 10px; }
+.twist { margin: 6px 0 10px; }
