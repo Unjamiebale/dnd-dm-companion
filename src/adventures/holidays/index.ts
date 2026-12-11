@@ -1,9 +1,13 @@
 import type { Adventure } from '../types'
+import { carnivalOfLostThings, prizeMarrow } from './augustBank'
+import { pennyForTheGuy, powderPlot } from './bonfireNight'
 import { cupOfKindness, piperOfGlenbrae } from './burnsNight'
 import { eggOfDawn, greatEggHunt } from './easter'
 import { flowerForMum, longWalkHome } from './mothersDay'
 import { keeperOfTheLight, wheresMyBoy } from './fathersDay'
+import { gallowsHill, nightTheDeadCameHome, trickOrTreat } from './halloween'
 import { greenManSleeps, theOss } from './mayDay'
+import { changeling, shortestNight } from './midsummer'
 import { lastMinute, resolutions } from './newYear'
 import { flip, greatFlapjackRace } from './pancakeDay'
 import { greatCheeseChase, wishYouWereHere } from './springBank'
@@ -38,4 +42,13 @@ export const HOLIDAY_ADVENTURES: Adventure[] = [
   wishYouWereHere,
   keeperOfTheLight,
   wheresMyBoy,
+  shortestNight,
+  changeling,
+  carnivalOfLostThings,
+  prizeMarrow,
+  nightTheDeadCameHome,
+  trickOrTreat,
+  gallowsHill,
+  powderPlot,
+  pennyForTheGuy,
 ]
