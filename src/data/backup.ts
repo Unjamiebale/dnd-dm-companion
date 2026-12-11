@@ -52,7 +52,7 @@ function cleanRun(v: unknown): AdventureRun | undefined {
 }
 
 /** Keep only fields the app knows, with the right shape, so a bad file can't break the screens. */
-function cleanFields(kind: Entity['kind'], raw: unknown): Record<string, FieldValue> {
+export function cleanFields(kind: Entity['kind'], raw: unknown): Record<string, FieldValue> {
   const src = isObj(raw) ? raw : {}
   const out: Record<string, FieldValue> = {}
   for (const def of KIND_DEFS[kind].fields) {

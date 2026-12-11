@@ -125,7 +125,7 @@ export function BotDm({ cid }: { cid: string }) {
         ) : (
           <div className="chat" aria-live="polite">
             {log.entries.map((e) => (
-              <EntryView key={e.id} e={e} />
+              <EntryView key={e.id} e={e} cid={cid} />
             ))}
             {busy && <p className="bubble dm typing">The DM is thinking…</p>}
             {pending.map((call) => (
@@ -224,7 +224,7 @@ export function BotDm({ cid }: { cid: string }) {
   )
 }
 
-function EntryView({ e }: { e: BotEntry }) {
+function EntryView({ e, cid }: { e: BotEntry; cid: string }) {
   switch (e.t) {
     case 'chapter':
       return <p className="chapter-mark">— {e.title} —</p>
@@ -243,13 +243,13 @@ function EntryView({ e }: { e: BotEntry }) {
         </div>
       ) : null
     case 'result':
-      return e.card ? <CardView card={e.card} /> : null
+      return e.card ? <CardView card={e.card} cid={cid} /> : null
     case 'error':
       return <p className="notice error">{e.text}</p>
   }
 }
 
-function CardView({ card }: { card: Card }) {
+function CardView({ card, cid }: { card: Card; cid: string }) {
   if (card.kind === 'roll') {
     return (
       <p className="bot-card">
@@ -267,10 +267,15 @@ function CardView({ card }: { card: Card }) {
       </div>
     )
   }
-  const link = card.link === 'combat' ? href({ name: 'combat' }) : null
+  const link =
+    card.link === 'combat'
+      ? { url: href({ name: 'combat' }), label: 'Open tracker ›' }
+      : card.link === 'map' && card.mapId
+        ? { url: href({ name: 'entity', cid, kind: 'map', id: card.mapId }), label: 'Open map ›' }
+        : null
   return (
     <p className="bot-card">
-      {card.text} {link && <a href={link}>Open tracker ›</a>}
+      {card.text} {link && <a href={link.url}>{link.label}</a>}
     </p>
   )
 }

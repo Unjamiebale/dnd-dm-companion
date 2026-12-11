@@ -21,6 +21,7 @@ import {
   walkSpeed,
   walledRoom,
 } from '../tools/map'
+import { combatantOf, turnKey as keyOf, usedFt } from '../tools/mapActions'
 import { partyOf } from '../tools/party'
 import { persisted } from '../tools/persisted'
 import { errorText } from './common'
@@ -84,12 +85,7 @@ export function MapBoard({ entity, entities }: { entity: Entity; entities: Entit
       return typeof next === 'function' ? next(g) : next
     })
 
-  const combatant = (t: MapToken) =>
-    t.ref?.kind === 'combatant'
-      ? combat.combatants.find((c) => c.id === t.ref!.id)
-      : t.ref?.kind === 'character'
-        ? combat.combatants.find((c) => c.pc?.id === t.ref!.id)
-        : undefined
+  const combatant = (t: MapToken) => combatantOf(t, combat)
 
   // When the combat tracker moves to someone on this map, pick their token and give them fresh movement.
   const activeToken = grid.tokens.find((t) => combatant(t)?.id === combat.activeId && combat.activeId)
@@ -101,16 +97,14 @@ export function MapBoard({ entity, entities }: { entity: Entity; entities: Entit
   const [seenTurn, setSeenTurn] = useState(turnKey)
   if (turnKey !== seenTurn) {
     setSeenTurn(turnKey)
-    if (activeId) {
-      setSelected(activeId)
-      setTarget(null)
-      setDash(false)
-      change((g) => ({ ...g, tokens: g.tokens.map((t) => (t.id === activeId ? { ...t, used: 0 } : t)) }))
-    }
+    // A new turn: follow the creature whose turn it is (its movement is fresh, see usedFt).
+    setSelected(null)
+    setTarget(null)
+    setDash(false)
   }
 
-  const budget = token ? Math.max(0, token.speed * (dash ? 2 : 1) - token.used) : 0
-  const r = useMemo(() => (token && mode === 'move' ? reach(grid, token, budget) : null), [grid, token, budget, mode])
+  const budget = token ? Math.max(0, token.speed * (dash ? 2 : 1) - usedFt(token, combat)) : 0
+  const r = token && mode === 'move' ? reach(grid, token, budget) : null
   const path = r && target !== null ? pathTo(r, target) : []
 
   const cellOf = (ev: { clientX: number; clientY: number }) => {
@@ -157,7 +151,7 @@ export function MapBoard({ entity, entities }: { entity: Entity; entities: Entit
       setTarget(i)
       return
     }
-    change({ ...grid, tokens: grid.tokens.map((t) => (t.id === token.id ? { ...t, x, y, used: t.used + cost } : t)) })
+    change({ ...grid, tokens: grid.tokens.map((t) => (t.id === token.id ? { ...t, x, y, used: usedFt(t, combat) + cost, turn: keyOf(combat) } : t)) })
     setTarget(null)
     setMessage(`${token.label} moved ${cost} ft.`)
   }
@@ -341,7 +335,7 @@ export function MapBoard({ entity, entities }: { entity: Entity; entities: Entit
                 type="button"
                 className="btn small secondary"
                 onClick={() => {
-                  change({ ...grid, tokens: grid.tokens.map((t) => (t.id === token.id ? { ...t, used: 0 } : t)) })
+                  change({ ...grid, tokens: grid.tokens.map((t) => (t.id === token.id ? { ...t, used: 0, turn: keyOf(combat) } : t)) })
                   setDash(false)
                 }}
               >

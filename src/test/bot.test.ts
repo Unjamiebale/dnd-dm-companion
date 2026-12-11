@@ -133,7 +133,7 @@ describe('the conversation sent to the AI', () => {
   it('keeps tools in a fixed order with closed schemas', () => {
     expect(TOOLS.map((t) => t.name)).toEqual([
       'ask_check', 'roll_dice', 'start_combat', 'combat_status', 'next_turn', 'end_combat', 'change_hp', 'set_condition',
-      'change_inventory', 'change_coins', 'long_rest', 'lookup_rules', 'go_to_scene', 'remember',
+      'change_inventory', 'change_coins', 'long_rest', 'lookup_rules', 'go_to_scene', 'remember', 'map_status', 'move_token',
     ])
     for (const t of TOOLS) expect(t.input_schema.additionalProperties).toBe(false)
   })
@@ -216,6 +216,32 @@ describe('Bot DM tools', () => {
     await runTool(c.id, { id: '7', name: 'end_combat', input: {} })
     expect(combatStore.get().combatants.map((x) => x.name).sort()).toEqual(['Ana Swift', 'Bo'])
     expect(R.conditions(entity(ana.id))).toEqual([]) // ending the fight clears conditions, as the tracker does
+  })
+
+  it('puts a fight on the battle map and moves tokens by the rules', async () => {
+    const { c } = await campaignWithParty()
+    expect((await runTool(c.id, { id: 'm0', name: 'move_token', input: { name: 'Ana' } })).error).toBe(true) // no map yet
+    const map = await store.saveEntity({ campaignId: c.id, kind: 'map', name: 'Cave', fields: { width: 16, height: 8 } })
+    const start = await runTool(c.id, { id: 'm1', name: 'start_combat', input: { monsters: [{ name: 'Goblin Warrior', count: 1 }] } })
+    expect(start.content).toContain('Placed on the battle map "Cave": Ana Swift, Bo, Goblin Warrior')
+    const state = tableState(c.id, [], false).text
+    expect(state).toContain('Battle map "Cave": 16 × 8 squares')
+    expect(state).toMatch(/Ana Swift: Goblin Warrior \d+ ft/)
+
+    const pic = await runTool(c.id, { id: 'm2', name: 'map_status', input: {} })
+    expect(pic.content).toContain(' 1 ................')
+    expect(pic.content).toContain('1 = Ana Swift')
+
+    // The goblin closes in, stopping next to Ana; then can't go further than its speed.
+    const close = await runTool(c.id, { id: 'm3', name: 'move_token', input: { name: 'goblin', toward: 'Ana', dash: true } })
+    expect(close.error).toBeUndefined()
+    expect(close.content).toMatch(/Goblin Warrior moves \d+ ft to \(\d+,\d+\), 5 ft from Ana Swift/)
+    expect(close.card).toMatchObject({ link: 'map', mapId: map.id })
+    const far = await runTool(c.id, { id: 'm4', name: 'move_token', input: { name: 'Bo', column: 16, row: 8, dash: false } })
+    expect(far.error).toBe(true)
+    expect(far.content).toContain("can't reach (16,8)")
+    const wall = await runTool(c.id, { id: 'm5', name: 'move_token', input: { name: 'Bo', column: 99, row: 1 } })
+    expect(wall.content).toContain('off the map')
   })
 
   it('changes inventory and coins, refusing to go below zero', async () => {

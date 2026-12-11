@@ -96,6 +96,9 @@ export function Party({ cid }: { cid: string }) {
             <a className="btn" href={newHref}>
               Add a character
             </a>
+            <a className="btn secondary" href={href({ name: 'scan', cid })}>
+              📷 Scan a character sheet
+            </a>
           </div>
         ) : (
           <>
@@ -139,6 +142,9 @@ export function Party({ cid }: { cid: string }) {
               })}
             </ul>
             <p className="hint">Tap a health bar to deal damage or heal. Tap a name for the full sheet.</p>
+            <a className="btn secondary full" href={href({ name: 'scan', cid })}>
+              📷 Scan a character sheet
+            </a>
 
             <div className="party-actions">
               <button

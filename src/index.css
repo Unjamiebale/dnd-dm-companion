@@ -847,3 +847,13 @@ p.chips .chip { padding: 4px 12px; }
 .token-list .speed { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.85rem; }
 .token-list .speed input { width: 56px; padding: 4px 6px; min-height: 36px; text-align: center; }
 .tiles li:last-child:nth-child(odd) { grid-column: span 2; }
+
+/* Scanning character sheets */
+.scan-pick { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 8px; }
+.scan-pick .btn { flex: 1 1 140px; text-align: center; }
+.scan-files { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.scan-files li { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+.scan-files img { width: 56px; height: 72px; object-fit: cover; border-radius: 6px; }
+.pdf-icon { width: 56px; text-align: center; }
+.scan-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
+.empty .btn + .btn { margin-top: 8px; }

@@ -70,6 +70,8 @@ export interface MapToken {
   speed: number
   /** Feet moved this turn. */
   used: number
+  /** The combat turn ("round:combatant id") that `used` belongs to; a new turn starts fresh. */
+  turn?: string
   /** The character or combat-tracker creature this token stands for. */
   ref?: { kind: 'character' | 'combatant'; id: string }
 }

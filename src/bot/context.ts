@@ -7,6 +7,7 @@ import { getState } from '../data/store'
 import type { AdventureRun, Campaign, Entity, Kind } from '../data/types'
 import { type Combat, combatStore, ordered } from '../tools/combat'
 import { partyOf } from '../tools/party'
+import { activeMap, mapSummary } from '../tools/mapActions'
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 
@@ -124,6 +125,7 @@ How to run the game:
   - Record every change with the tools: change_hp for damage and healing, set_condition, change_inventory, change_coins, long_rest.
   - Start fights with start_combat, check the tracker with combat_status, move on with next_turn, and finish with end_combat. In combat, run the monsters' turns yourself (roll their attacks and damage), and on a player's turn wait for them to say what they do.
 - Each player message comes with a <table_state> block from the app: the party's current hit points, conditions and gear, the combat tracker, your saved notes and, in a premade adventure, the current scene. Trust it over your memory.
+- If the campaign has a battle map, <table_state> lists where each token stands and how far apart they are. Starting a fight puts everyone on the map. Move monsters with move_token on their turns (toward their target, or to a square), and move player characters with move_token when their players say where they go. Check reach and range from the distances, and call map_status to see walls and terrain.
 - Keep secrets until the characters discover them. Let the dice decide, describe failure as interesting, and keep the game moving.
 - Use remember to save facts you will need later: names you invented, promises, clues found, quest goals.
 - Write plain text. You may use **bold** for names of things, and dice like 2d6, but no headings, lists or tables.`,
@@ -155,6 +157,8 @@ export function tableState(cid: string, memory: string[], fullScene: boolean): {
   lines.push(pcs.length ? `Party:\n${pcs.map(characterLine).join('\n')}` : 'Party: no characters on the Party page yet.')
   const c = combatStore.get()
   if (c.combatants.length) lines.push(`Combat tracker:\n${combatText(c)}`)
+  const map = activeMap(cid)
+  if (map && map.grid.tokens.length) lines.push(mapSummary(map.entity.name, map.grid, c))
   if (memory.length) lines.push(`Your notes:\n${memory.map((m) => `- ${m}`).join('\n')}`)
   let sceneId: string | null = null
   const run = campaign?.adventure

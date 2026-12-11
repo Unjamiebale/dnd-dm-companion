@@ -239,6 +239,7 @@ export function reviveGrid(v: unknown): MapGrid | null {
       y: Math.min(h - 1, Math.max(0, Math.trunc(t.y as number))),
       speed: typeof t.speed === 'number' && t.speed >= 0 ? Math.min(240, t.speed) : 30,
       used: typeof t.used === 'number' && t.used >= 0 ? t.used : 0,
+      ...(typeof t.turn === 'string' ? { turn: t.turn } : {}),
       ...(t.ref && typeof t.ref === 'object' && typeof (t.ref as { id?: unknown }).id === 'string'
         ? { ref: { kind: (t.ref as { kind?: unknown }).kind === 'combatant' ? ('combatant' as const) : ('character' as const), id: (t.ref as { id: string }).id } }
         : {}),

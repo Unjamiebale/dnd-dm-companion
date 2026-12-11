@@ -14,6 +14,7 @@ import { EntityDetail } from './screens/EntityDetail'
 import { EntityEdit } from './screens/EntityEdit'
 import { EntityList } from './screens/EntityList'
 import { Generate } from './screens/Generate'
+import { ScanSheet } from './screens/ScanSheet'
 import { Home } from './screens/Home'
 import { RefDetail } from './screens/RefDetail'
 import { Reference } from './screens/Reference'
@@ -73,6 +74,8 @@ function Screen({ route }: { route: Route }) {
       return <BotDm key={route.cid} cid={route.cid} />
     case 'botSettings':
       return <BotSettings />
+    case 'scan':
+      return <ScanSheet key={route.cid} cid={route.cid} />
   }
 }
 

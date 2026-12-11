@@ -18,7 +18,7 @@ export interface ToolCall {
 export type Card =
   | { kind: 'roll'; label: string; expr: string; total: number; detail: string }
   | { kind: 'check'; lines: string[] }
-  | { kind: 'info'; text: string; link?: 'combat' | 'party' | 'run' }
+  | { kind: 'info'; text: string; link?: 'combat' | 'party' | 'run' | 'map'; mapId?: string }
 
 /** A choice button the scripted bot offers. */
 export interface Choice {

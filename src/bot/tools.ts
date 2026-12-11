@@ -5,7 +5,7 @@ import {
 } from '../data/character'
 import { CHARACTER_CONDITIONS } from '../data/schema'
 import { getState, updateAdventureRun } from '../data/store'
-import type { Coins, Entity } from '../data/types'
+import type { Coins, Entity, MapToken } from '../data/types'
 import { loadSrd } from '../srd/srd'
 import { entityToCombatant, srdToCombatant, srdToMonsterFields } from '../srd/convert'
 import {
@@ -14,6 +14,8 @@ import {
 import { type D20Mode, d20Expr } from '../tools/dice'
 import { rollDice } from '../tools/rolls'
 import { characterToCombatant, inCombat, saveCharacter, syncCharacters } from '../tools/party'
+import { walkSpeed } from '../tools/map'
+import { activeMap, mapPicture, moveToken, saveMap, withCombatTokens } from '../tools/mapActions'
 import { combatText, matchName, party, sceneText } from './context'
 import { addMemory } from './store'
 import type { Card, ToolCall } from './types'
@@ -132,6 +134,30 @@ export const TOOLS: ToolDef[] = [
     description: 'Save a short note for yourself that you will need later (shown in every later table state).',
     input_schema: obj({ note: s('The note, one or two sentences.') }, ['note']),
   },
+  {
+    name: 'map_status',
+    description:
+      'Look at the battle map: every square drawn as a letter (walls, doors, difficult terrain), where each token stands, and movement left. ' +
+      'Use it before moving monsters around walls or when you need the layout.',
+    input_schema: obj({}),
+  },
+  {
+    name: 'move_token',
+    description:
+      'Move a creature’s token on the battle map, following the movement rules (walls block, difficult terrain costs double, it can’t go further than its movement left this turn). ' +
+      'Give either a square (column and row, counted from 1 at the top left) or another token to move toward; moving toward stops in the nearest square next to it. ' +
+      'Use it for monsters on their turn, and for player characters when a player says where they go. Returns where it ended up and the feet used.',
+    input_schema: obj(
+      {
+        name: s('The token’s name, e.g. "Goblin Warrior 2" or a character’s name.'),
+        column: n('Column to move to (1 = left edge).'),
+        row: n('Row to move to (1 = top edge).'),
+        toward: s('Instead of a square: the name of a token to move next to.'),
+        dash: { type: 'boolean', description: 'The creature takes the Dash action: double movement this turn.' },
+      },
+      ['name'],
+    ),
+  },
 ]
 
 export interface ToolOutcome {
@@ -236,6 +262,46 @@ async function findMonster(cid: string, name: string): Promise<NewCombatant | nu
 
 // ---------- the tools ----------
 
+/** Put everyone in the fight on the campaign's battle map, if it has one. */
+async function placeOnMap(cid: string, c: Combat): Promise<string> {
+  const m = activeMap(cid)
+  if (!m) return ''
+  const srd = await loadSrd('monsters').catch(() => [])
+  const own = getState().entities
+  const speed = (x: { srdId?: string; monster?: { id: string } }) =>
+    x.monster ? walkSpeed(own.find((e) => e.id === x.monster!.id)?.fields.speed) : walkSpeed(srd.find((y) => y.id === x.srdId)?.speed)
+  const { grid, added } = withCombatTokens(m.grid, c, party(cid), speed)
+  if (!added.length) return ''
+  await saveMap(m.entity, grid)
+  return `Placed on the battle map "${m.entity.name}": ${added.join(', ')}. Use map_status to see where.`
+}
+
+function findToken(tokens: MapToken[], name: string) {
+  return matchName(tokens.map((t) => ({ ...t, name: t.label })), name)
+}
+
+async function moveOnMap(cid: string, input: Record<string, unknown>): Promise<ToolOutcome> {
+  const m = activeMap(cid)
+  if (!m) return fail('This campaign has no battle map. Describe positions in words instead.')
+  const who = findToken(m.grid.tokens, text(input.name))
+  if (!who) return fail(`No token called "${text(input.name)}" on the map. Tokens: ${m.grid.tokens.map((t) => t.label).join(', ') || 'none'}.`)
+  const towardName = text(input.toward)
+  let goal: { x: number; y: number } | { toward: MapToken }
+  if (towardName) {
+    const other = findToken(m.grid.tokens, towardName)
+    if (!other) return fail(`No token called "${towardName}" on the map.`)
+    goal = { toward: other }
+  } else if (input.column !== undefined && input.row !== undefined) {
+    goal = { x: num(input.column) - 1, y: num(input.row) - 1 }
+  } else {
+    return fail('Give a column and row, or a token to move toward.')
+  }
+  const r = moveToken(m.grid, combatStore.get(), who, goal, input.dash === true)
+  if (typeof r === 'string') return fail(r)
+  if (r.moved) await saveMap(m.entity, r.grid)
+  return { content: r.text, card: { kind: 'info', text: `🧭 ${r.text}`, link: 'map', mapId: m.entity.id } }
+}
+
 async function startCombat(cid: string, input: Record<string, unknown>): Promise<ToolOutcome> {
   const wanted = Array.isArray(input.monsters) ? (input.monsters as Record<string, unknown>[]) : []
   const joining: NewCombatant[] = []
@@ -261,8 +327,9 @@ async function startCombat(cid: string, input: Record<string, unknown>): Promise
   combatStore.set(c)
   const first = c.combatants.find((x) => x.id === c.activeId)
   const note = missing.length ? `\nNot found, so not added: ${missing.join(', ')}.` : ''
+  const placed = await placeOnMap(cid, c)
   return {
-    content: `${combatText(c)}${note}`,
+    content: `${combatText(c)}${note}${placed ? `\n${placed}` : ''}`,
     card: { kind: 'info', text: `⚔️ Combat! Initiative rolled. ${first ? `${first.name} goes first.` : ''}${note}`, link: 'combat' },
   }
 }
@@ -452,6 +519,13 @@ export async function runTool(cid: string, call: ToolCall): Promise<ToolOutcome>
         return await lookup(input)
       case 'go_to_scene':
         return await goToScene(cid, input)
+      case 'map_status': {
+        const m = activeMap(cid)
+        if (!m) return { content: 'This campaign has no battle map.' }
+        return { content: mapPicture(m.entity.name, m.grid, combatStore.get()) }
+      }
+      case 'move_token':
+        return await moveOnMap(cid, input)
       case 'remember': {
         const note = text(input.note)
         if (!note) return fail('The note is empty.')

@@ -69,7 +69,7 @@ SOFTWARE.`}
         <h2>Bot DM</h2>
         <p className="muted">
           The scripted Bot DM’s oracle, events, places and random fights are original to this app. Claude AI mode uses the Anthropic TypeScript SDK
-          (Apache License 2.0) with your own API key, which stays on this phone.
+          (Apache License 2.0) with your own API key, which stays on this phone. Scanned character sheets are sent only to the AI you chose (Claude, or your own computer) and are not kept.
         </p>
       </main>
     </>
