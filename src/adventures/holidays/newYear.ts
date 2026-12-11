@@ -22,7 +22,7 @@ export const lastMinute: Adventure = {
     'Only one thing can push Kettlewick into the New Year: the **first-footing**. By custom the first person over the Corn Hall threshold after midnight brings ' +
     'coal, salt, bread and a dram, and that luck carries the town into the year. This year’s first-footer, the tall, dark-haired carter **Tam Dunmore**, ' +
     'was snatched on his way into town by **greylings**, the Hollow King’s frost-sprites, and is held in the old quarry with his basket of gifts scattered.\n' +
-    'The January leaf of the Almanac blew into the clock tower and jammed the great clock. The greylings guard it.',
+    'The Hogmanay leaf of the Almanac blew into the clock tower and jammed the great clock. The greylings guard it.',
   running:
     '**The loop.** Each time the clock reaches midnight without a first-footer, everything resets to 11 p.m. Townsfolk forget; the party remembers. ' +
     'Wounds and spent spells stay spent (be kind: let them take a Short Rest’s benefit at each reset if a fight went badly). Each loop is one hour, ' +
@@ -310,7 +310,7 @@ export const lastMinute: Adventure = {
           location: 'town',
           npcs: ['granny'],
           read: [
-            'The first dawn of the year is pale gold over the frozen river. Kettlewick sleeps late. On the empty stand in the Corn Hall, someone has left a note in grey ink: “One leaf back. Twenty to go. Happy New Year. — H.K.”',
+            'The first dawn of the year is pale gold over the frozen river. Kettlewick sleeps late. On the empty stand in the Corn Hall, someone has left a note in grey ink: “One leaf back. Nineteen to go. Happy New Year. — H.K.”',
           ],
           notes:
             'The end of the adventure. The party reaches level 2.\n' +

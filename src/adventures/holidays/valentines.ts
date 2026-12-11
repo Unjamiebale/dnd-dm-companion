@@ -16,7 +16,7 @@ export const heartsOfLarkspur: Adventure = {
     'and secret cards slipped under doors. This year, people are falling madly in love with the wrong people: the baker with a scarecrow, ' +
     'the mayor with a goat. And everyone who does has a tiny pink feather stuck in them somewhere.',
   background:
-    'The February leaf of the Almanac landed in the hollow oak in Larkspur Wood, home of a vain satyr called **Pip Gallant**. The leaf whispered to him of ' +
+    'The Sweethearts’ leaf of the Almanac landed in the hollow oak in Larkspur Wood, home of a vain satyr called **Pip Gallant**. The leaf whispered to him of ' +
     'the Hollow King’s grey year, and Pip decided to spoil the Sweethearts’ Fair for fun. He gathered a band of **sprites** and armed them with ' +
     'arrows dipped in a **Philter of Love** he brews from the leaf’s magic: whoever is hit falls in love with the first thing they see.\n' +
     'Pip’s real plan is pettier: Larkspur’s fair is crowned by the choosing of the Sweetheart Queen, and he wants the crown for the bridge troll’s ' +

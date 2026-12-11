@@ -16,7 +16,7 @@ export const greatFlapjackRace: Adventure = {
     'gets a golden skillet and a year of free bread. This year the prize is bigger than ever, but there are no eggs, no butter, and barely any flour to be had in town, ' +
     'and the race is in two days.',
   background:
-    'Shrove Tuesday is the day to use up the rich foods before the lean weeks. The March leaf of the Almanac fell into the hands of **Baroness Agatha Crumb**, ' +
+    'Shrove Tuesday is the day to use up the rich foods before the lean weeks. The Shrove Tuesday leaf of the Almanac fell into the hands of **Baroness Agatha Crumb**, ' +
     'owner of Batterby’s mill, who has always resented the feast (“Waste!”). The leaf made her greedy: she is quietly buying, stealing and hoarding every egg, ' +
     'pat of butter and sack of flour in the district so that Batterby must buy from her at ten times the price.\n' +
     'Her thugs raid the farms by night. She has also bought the eggs of a **cockatrice** farm (a foolish idea) to replace the hens’ eggs she has cornered, and the ' +

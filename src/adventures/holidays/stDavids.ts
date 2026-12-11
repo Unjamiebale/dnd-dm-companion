@@ -19,7 +19,7 @@ export const dragonsUnderTheHill: Adventure = {
     'Under Dinas Goch, the red hill above Llanfair, lies a pool, and in the pool sleep two dragons: a red and a white. The old tale says they fought ' +
     'for a hundred years until a wise child had them sealed under the hill, and the red won and flew away.\n' +
     'The tale is nearly true. Two **wyrmlings**, a red called **Cochyn** and a white called **Iâwen**, were sealed in the pool long ago as eggs. ' +
-    'The March leaf of the Almanac fluttered down a crack into the pool and hatched them. Now they fight every night, and the hill shakes the castle down.\n' +
+    'The St David’s leaf of the Almanac fluttered down a crack into the pool and hatched them. Now they fight every night, and the hill shakes the castle down.\n' +
     'The lord’s steward, **Morgan Ddu**, wants the hill for himself: he has hired a hedge-mage who told him the castle needs “the blood of a fatherless child” ' +
     'in its foundations. He has grabbed an orphan, **Emrys**, a shepherd boy with the sight. Emrys knows what is really under the hill.',
   running:

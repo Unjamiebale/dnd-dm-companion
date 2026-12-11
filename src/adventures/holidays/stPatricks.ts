@@ -15,7 +15,7 @@ export const serpentsReturn: Adventure = {
     'On the green isle of Inishmore there have been no snakes for a thousand years, not since the saint drove them into the sea with his staff and sealed them in a cave ' +
     'below the Cliffs of Carraig. Tomorrow is the saint’s feast: parades, music, shamrock on every coat. Tonight, a fisherman found a snake in his boat. By morning there are hundreds.',
   background:
-    'The saint sealed the serpents in the Sea Cave with a stone carved with a shamrock. The March leaf of the Almanac, tumbling across the sea, struck the stone and cracked it, ' +
+    'The saint sealed the serpents in the Sea Cave with a stone carved with a shamrock. The St Patrick’s leaf of the Almanac, tumbling across the sea, struck the stone and cracked it, ' +
     'and the serpents began to wake.\n' +
     'Inside the cave sleeps their queen, **Nathair**, a **lamia** who was once a sea-priestess. She has been whispering to the town’s new harbourmaster, **Declan Rourke**, ' +
     'promising him gold from the drowned temple under the cliffs if he finishes breaking the seal. He is trying to do just that, tonight, before the feast.',

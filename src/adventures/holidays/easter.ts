@@ -16,7 +16,7 @@ export const eggOfDawn: Adventure = {
     'they whisper that the Moon Hare has not laid the Egg of Dawn this year, and without it, spring will never come. The village elder has a different theory. Someone has stolen it.',
   background:
     'Each spring the **Moon Hare**, a great silver hare spirit, lays the Egg of Dawn on the top of Highcombe Tor, and as it hatches, spring spreads across the land. ' +
-    'This year the April leaf of the Almanac fell onto the Tor, and the Hollow King’s grey magic crept in with it. The leaf drew a hungry winter spirit, **Old Rime**, ' +
+    'This year the Easter leaf of the Almanac fell onto the Tor, and the Hollow King’s grey magic crept in with it. The leaf drew a hungry winter spirit, **Old Rime**, ' +
     'a **winter wolf** who rules a pack of worgs and wants winter to last for ever.\n' +
     'Rime stole the Egg and carried it to his ice cave in the Fells, guarded by his pack and by ice mephits. The Moon Hare is hurt and hiding. ' +
     'If the Egg is not back on the Tor by Easter Sunday dawn, it goes cold, and spring is lost for a year.',
