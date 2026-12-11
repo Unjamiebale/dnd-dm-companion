@@ -73,6 +73,14 @@ export function Home() {
         <span className="chev">›</span>
       </a>
 
+      <a className="row plain" href={href({ name: 'botSettings' })}>
+        <span className="row-main">
+          <span className="row-title">🤖 Bot DM settings</span>
+          <span className="row-sub">Scripted, Claude AI or a local AI on your computer</span>
+        </span>
+        <span className="chev">›</span>
+      </a>
+
       <a className="row plain" href={href({ name: 'backup' })}>
         <span className="row-main">
           <span className="row-title">💾 Backup &amp; restore</span>

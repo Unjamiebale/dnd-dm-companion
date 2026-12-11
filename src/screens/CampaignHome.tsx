@@ -6,6 +6,7 @@ import { href } from '../router'
 import { NotFound } from '../components/NotFound'
 import { findScene, getAdventure } from '../adventures'
 import { sortEntities, useCampaign } from './common'
+import { getLog } from '../bot/store'
 
 export function CampaignHome({ cid }: { cid: string }) {
   const { campaign, entities, nameOf } = useCampaign(cid)
@@ -20,6 +21,7 @@ export function CampaignHome({ cid }: { cid: string }) {
   const run = campaign.adventure
   const adv = getAdventure(run?.id)
   const current = adv && run ? findScene(adv, run.scene) : undefined
+  const hasStory = getLog(cid).entries.length > 0
 
   return (
     <>
@@ -71,6 +73,11 @@ export function CampaignHome({ cid }: { cid: string }) {
                 {current && <span className="row-sub">{current.chapter.title}</span>}
               </a>
             )}
+            <a className="card link-card bot-card-link" href={href({ name: 'bot', cid })}>
+              <span className="eyebrow">Bot DM</span>
+              <span className="row-title">🤖 {hasStory ? 'Carry on the story' : 'Let the bot run the game'}</span>
+              <span className="row-sub">Plays the DM for you: describes, asks for checks, runs fights</span>
+            </a>
             {nextSession && (
               <a className="card link-card" href={entityHref(nextSession)}>
                 <span className="eyebrow">Next session</span>

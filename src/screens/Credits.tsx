@@ -59,6 +59,12 @@ SOFTWARE.`}
 
         <h2>Generators</h2>
         <p className="muted">The name and loot tables are original to this app.</p>
+
+        <h2>Bot DM</h2>
+        <p className="muted">
+          The scripted Bot DM’s oracle, events, places and random fights are original to this app. Claude AI mode uses the Anthropic TypeScript SDK
+          (Apache License 2.0) with your own API key, which stays on this phone.
+        </p>
       </main>
     </>
   )

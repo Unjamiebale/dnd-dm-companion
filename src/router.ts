@@ -22,6 +22,8 @@ export type Route =
   | { name: 'adventure'; aid: string }
   | { name: 'run'; cid: string; scene?: string }
   | { name: 'outline'; cid: string }
+  | { name: 'bot'; cid: string }
+  | { name: 'botSettings' }
 
 export const REF_SECTIONS = ['monsters', 'spells', 'conditions', 'items'] as const
 export type RefSection = (typeof REF_SECTIONS)[number]
@@ -36,6 +38,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'backup') return { name: 'backup' }
   if (parts[0] === 'credits') return { name: 'credits' }
   if (parts[0] === 'dice') return { name: 'dice' }
+  if (parts[0] === 'bot') return { name: 'botSettings' }
   if (parts[0] === 'combat') return parts[1] === 'add' ? { name: 'combatAdd' } : { name: 'combat' }
   if (parts[0] === 'ref') {
     const section = isRef(parts[1]) ? parts[1] : 'monsters'
@@ -50,6 +53,7 @@ export function parseRoute(hash: string): Route {
   if (parts[2] === 'edit' && parts.length === 3) return { name: 'campaignEdit', cid }
   if (parts[2] === 'run') return parts[3] ? { name: 'run', cid, scene: parts[3] } : { name: 'run', cid }
   if (parts[2] === 'outline') return { name: 'outline', cid }
+  if (parts[2] === 'bot') return { name: 'bot', cid }
   const kind = parts[2]
   if (!isKind(kind)) return { name: 'campaign', cid }
   if (parts.length === 3) return { name: 'list', cid, kind }
@@ -102,6 +106,10 @@ export function href(route: Route): string {
       return `#/c/${enc(route.cid)}/run${route.scene ? `/${enc(route.scene)}` : ''}`
     case 'outline':
       return `#/c/${enc(route.cid)}/outline`
+    case 'bot':
+      return `#/c/${enc(route.cid)}/bot`
+    case 'botSettings':
+      return '#/bot'
   }
 }
 
@@ -122,8 +130,10 @@ export function parentRoute(route: Route): Route | null {
       return { name: 'adventures' }
     case 'run':
     case 'outline':
+    case 'bot':
       return { name: 'campaign', cid: route.cid }
     case 'credits':
+    case 'botSettings':
     case 'adventures':
     case 'backup':
     case 'campaignNew':

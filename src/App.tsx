@@ -19,6 +19,8 @@ import { RefDetail } from './screens/RefDetail'
 import { Reference } from './screens/Reference'
 import { Outline, Runner } from './screens/Runner'
 import { Party } from './screens/Party'
+import { BotDm } from './screens/BotDm'
+import { BotSettings } from './screens/BotSettings'
 
 /** Edit forms have their own Save bar at the bottom, so they hide the tabs. */
 const isForm = (r: Route) => r.name === 'campaignNew' || r.name === 'campaignEdit' || r.name === 'entityNew' || r.name === 'entityEdit'
@@ -67,6 +69,10 @@ function Screen({ route }: { route: Route }) {
       return <Runner key={route.cid} cid={route.cid} scene={route.scene} />
     case 'outline':
       return <Outline key={route.cid} cid={route.cid} />
+    case 'bot':
+      return <BotDm key={route.cid} cid={route.cid} />
+    case 'botSettings':
+      return <BotSettings />
   }
 }
 

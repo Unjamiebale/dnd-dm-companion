@@ -1,0 +1,203 @@
+import { useState } from 'react'
+import { TopBar } from '../components/TopBar'
+import { testClaude } from '../bot/claude'
+import { baseUrl, blockedAsMixedContent, listLocalModels } from '../bot/local'
+import { type BotSettings as Settings, CLAUDE_MODELS, botSettings } from '../bot/store'
+import type { BotMode } from '../bot/types'
+
+const MODES: { mode: BotMode; title: string; text: string }[] = [
+  { mode: 'scripted', title: '📜 Scripted (offline)', text: 'Free and works anywhere. Reads out adventures, offers choices, asks for checks and starts fights. Understands taps more than typing.' },
+  { mode: 'claude', title: '✨ Claude AI', text: 'A full storyteller that understands anything you type. Needs internet and your own Claude API key (you pay Anthropic for what you use).' },
+  { mode: 'local', title: '🖥️ Local AI', text: 'Uses an AI model running on a computer in your home (Ollama or LM Studio). Free, private, no API key; needs the computer on.' },
+]
+
+export function BotSettings() {
+  const s = botSettings.use()
+  const set = (patch: Partial<Settings>) => botSettings.set({ ...s, ...patch })
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
+  const [working, setWorking] = useState(false)
+  const [models, setModels] = useState<string[]>([])
+  const [showKey, setShowKey] = useState(false)
+
+  const run = async (job: () => Promise<string>) => {
+    setWorking(true)
+    setStatus(null)
+    try {
+      setStatus({ ok: true, text: await job() })
+    } catch (err) {
+      setStatus({ ok: false, text: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  const url = baseUrl(s.localUrl)
+  const origin = location.origin
+
+  return (
+    <>
+      <TopBar back={{ name: 'home' }} title="Bot DM settings" />
+      <main className="page">
+        <h2 className="section-title">Who runs the game?</h2>
+        <div className="mode-list" role="radiogroup" aria-label="Bot DM mode">
+          {MODES.map((m) => (
+            <button
+              key={m.mode}
+              type="button"
+              role="radio"
+              aria-checked={s.mode === m.mode}
+              className={s.mode === m.mode ? 'mode-card on' : 'mode-card'}
+              onClick={() => (set({ mode: m.mode }), setStatus(null))}
+            >
+              <strong>{m.title}</strong>
+              <span>{m.text}</span>
+            </button>
+          ))}
+        </div>
+        <p className="hint">You can switch at any time; the story carries on in the new mode.</p>
+
+        {s.mode === 'claude' && (
+          <section className="card">
+            <h3>Claude AI</h3>
+            <label className="field">
+              <span className="field-label">Your Anthropic API key</span>
+              <input
+                type={showKey ? 'text' : 'password'}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                placeholder="sk-ant-…"
+                value={s.claudeKey}
+                onChange={(e) => set({ claudeKey: e.target.value.trim() })}
+              />
+            </label>
+            <label className="field check">
+              <input type="checkbox" checked={showKey} onChange={(e) => setShowKey(e.target.checked)} />
+              <span>Show the key</span>
+            </label>
+            <p className="hint">
+              The key is saved on this phone only. It is never put in backups, and it is only ever sent to Anthropic. Anyone holding this phone can use
+              it, so set a monthly spending limit in the Claude Console. Get a key at <strong>console.anthropic.com</strong> → API keys.
+            </p>
+            <label className="field">
+              <span className="field-label">Model</span>
+              <select value={s.claudeModel} onChange={(e) => set({ claudeModel: e.target.value })}>
+                {CLAUDE_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="hint">{CLAUDE_MODELS.find((m) => m.id === s.claudeModel)?.note} A typical evening is a few hundred replies.</p>
+            <button type="button" className="btn" disabled={working || !s.claudeKey} onClick={() => run(() => testClaude(s.claudeKey, s.claudeModel))}>
+              {working ? 'Checking…' : 'Test the key'}
+            </button>
+            {s.claudeKey && (
+              <button type="button" className="btn secondary" onClick={() => (set({ claudeKey: '' }), setStatus(null))}>
+                Remove the key
+              </button>
+            )}
+          </section>
+        )}
+
+        {s.mode === 'local' && (
+          <section className="card">
+            <h3>Local AI</h3>
+            <label className="field">
+              <span className="field-label">Address of the computer’s AI server</span>
+              <input
+                type="url"
+                inputMode="url"
+                autoCapitalize="off"
+                spellCheck={false}
+                placeholder="https://my-pc.tail1234.ts.net"
+                value={s.localUrl}
+                onChange={(e) => set({ localUrl: e.target.value })}
+              />
+            </label>
+            {url && <p className="hint">The app will call {url}/chat/completions</p>}
+            {blockedAsMixedContent(url) && (
+              <p className="notice error">Safari blocks http:// addresses from this app. Use an https:// address; the steps below show how.</p>
+            )}
+            <button
+              type="button"
+              className="btn"
+              disabled={working || !url}
+              onClick={() =>
+                run(async () => {
+                  const list = await listLocalModels(s.localUrl)
+                  setModels(list)
+                  if (list.length && !list.includes(s.localModel)) set({ localModel: list[0] })
+                  return list.length ? `Connected. Found ${list.length} model${list.length === 1 ? '' : 's'}.` : 'Connected, but the server has no models yet.'
+                })
+              }
+            >
+              {working ? 'Connecting…' : 'Connect and find models'}
+            </button>
+            <label className="field">
+              <span className="field-label">Model</span>
+              {models.length ? (
+                <select value={s.localModel} onChange={(e) => set({ localModel: e.target.value })}>
+                  {models.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              ) : (
+                <input autoCapitalize="off" spellCheck={false} placeholder="e.g. qwen2.5:7b" value={s.localModel} onChange={(e) => set({ localModel: e.target.value.trim() })} />
+              )}
+            </label>
+            <p className="hint">Pick a model that supports tool calling (for example Qwen 2.5 or Llama 3.1), so it can roll dice and run fights in the app.</p>
+          </section>
+        )}
+
+        {status && <p className={status.ok ? 'notice ok' : 'notice error'}>{status.text}</p>}
+
+        {s.mode === 'local' && (
+          <details className="card fold">
+            <summary>How to set up a local AI (one time)</summary>
+            <p>
+              This app is served over https, and Safari won’t let an https page talk to a plain http:// address. The easy fix is{' '}
+              <strong>Tailscale</strong> (free), which gives your computer a private https address that works from your phone.
+            </p>
+            <h3>1. Install a model server on the computer</h3>
+            <p>
+              Install <strong>Ollama</strong> from ollama.com. Open a terminal and download a model, for example: <code>ollama pull qwen2.5:7b</code>
+            </p>
+            <h3>2. Let this app talk to it</h3>
+            <p>
+              Set two environment variables on the computer, then quit and restart Ollama. On Windows: Start → “Edit environment variables for your
+              account”.
+            </p>
+            <ul>
+              <li>
+                <code>OLLAMA_ORIGINS</code> = <code>{origin}</code>
+              </li>
+              <li>
+                <code>OLLAMA_HOST</code> = <code>0.0.0.0</code>
+              </li>
+            </ul>
+            <h3>3. Give it an https address with Tailscale</h3>
+            <ol>
+              <li>Install Tailscale on the computer and on this iPhone, and sign in to the same account on both.</li>
+              <li>In the Tailscale admin console, under DNS, turn on MagicDNS and HTTPS Certificates.</li>
+              <li>
+                On the computer, run: <code>tailscale serve --bg 11434</code>
+              </li>
+              <li>
+                It prints an address like <code>https://my-pc.tail1234.ts.net</code>. Type that in the address box above and tap{' '}
+                <strong>Connect and find models</strong>.
+              </li>
+            </ol>
+            <h3>Using LM Studio instead</h3>
+            <p>
+              In LM Studio’s Developer tab, start the server and turn on <strong>Enable CORS</strong>. It listens on port 1234, so run{' '}
+              <code>tailscale serve --bg 1234</code> instead.
+            </p>
+            <p className="hint">Keep the Tailscale app connected on the phone while you play. The computer needs to stay on and awake.</p>
+          </details>
+        )}
+      </main>
+    </>
+  )
+}
