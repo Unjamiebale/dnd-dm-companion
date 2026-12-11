@@ -51,7 +51,10 @@ export function BotDm({ cid }: { cid: string }) {
   const pending = pendingCalls(log.entries)
   const choices = busy || pending.length ? [] : currentChoices(log.entries)
   const notReady = modeReady(settings)
-  const stuck = !busy && !pending.length && awaitingReply(log.entries) && log.entries.length > 0
+  // The offline bot's dice rolls and fights speak for themselves: nothing more is owed after them.
+  const lastReal = [...log.entries].reverse().find((e) => e.t !== 'error')
+  const toolDone = settings.mode === 'scripted' && lastReal?.t === 'result' && lastReal.name !== 'ask_check'
+  const stuck = !busy && !pending.length && !toolDone && awaitingReply(log.entries) && log.entries.length > 0
   const turn = activeTurn()
   const model = settings.mode === 'claude' ? CLAUDE_MODELS.find((m) => m.id === settings.claudeModel)?.label : settings.mode === 'local' ? settings.localModel : ''
 

@@ -319,6 +319,75 @@ describe('scripted Bot DM', () => {
     expect(r.text).toContain('(4 of 6): **Yes, but there is a cost')
   })
 
+  it('answers rules questions in its own words', async () => {
+    const { c } = await campaignWithParty()
+    const ask = async (q: string) => (await scriptedReply(c.id, { entries: [P(q)], memory: [] })).text
+    expect(await ask('How does grappling work?')).toContain('**Grappling**')
+    expect(await ask('what happens at 0 hp?')).toContain('Death Saves')
+    expect(await ask('How does a light weapon work?')).toContain('two weapons')
+    expect(await ask('What does cover do?')).toContain('Half Cover')
+    expect(await ask('how much is a gold piece worth in silver?')).toContain('10 silver')
+  })
+
+  it('looks up conditions, spells, monsters and magic items', async () => {
+    const { c } = await campaignWithParty()
+    const ask = async (q: string) => (await scriptedReply(c.id, { entries: [P(q)], memory: [] })).text
+    expect(await ask('What does prone do?')).toMatch(/^\*\*Prone\*\*/)
+    const fireball = await ask('What does Fireball do?')
+    expect(fireball).toContain('**Fireball**: Level 3')
+    expect(await ask('How many hit points does an owlbear have?')).toMatch(/\*\*Owlbear\*\*.*\n\d+ Hit Points/)
+    expect(await ask('what are the stats for a goblin warrior?')).toContain('AC ')
+    expect(await ask('What is a Bag of Holding?')).toContain('**Bag of Holding**')
+  })
+
+  it('knows the party and the fight', async () => {
+    const { c } = await campaignWithParty()
+    const ask = async (q: string, who = '') => (await scriptedReply(c.id, { entries: [P(q, { who } as Partial<BotEntry>)], memory: [] })).text
+    expect(await ask('Who is in the party?')).toMatch(/Ana Swift[\s\S]*Bo/)
+    expect(await ask('What is Ana’s AC?')).toContain('Armor Class is 15')
+    expect(await ask('how much gold does ana have?')).toContain('10 gp')
+    expect(await ask('What is my stealth bonus?', 'Ana')).toContain('to Stealth checks')
+    expect(await ask('What is my AC?')).toContain('Whose?')
+    expect(await ask('Whose turn is it?')).toContain('no fight')
+  })
+
+  it('rolls dice, turns actions into checks, and makes up names', async () => {
+    const { c } = await campaignWithParty()
+    const reply = (q: string, who = '') => scriptedReply(c.id, { entries: [P(q, { who } as Partial<BotEntry>)], memory: [] })
+    const dice = await reply('roll 2d6+3')
+    expect(dice.calls[0]).toMatchObject({ name: 'roll_dice', input: { dice: '2d6+3' } })
+    expect((await reply('roll a d20 with advantage')).calls[0].input.dice).toBe('2d20kh1')
+    expect((await reply('roll stats')).calls).toHaveLength(6)
+    const climb = await reply('I climb the wall', 'Ana')
+    expect(climb.calls[0]).toMatchObject({ name: 'ask_check', input: { who: 'Ana Swift', check: 'Strength (Athletics)' } })
+    expect(climb.calls[0].input.success_text).toBeTruthy()
+    expect((await reply('give me a dwarf name')).text).toContain('dwarf name')
+    expect((await reply('help')).text).toContain('Rules')
+  })
+
+  it('has more to say: rumours, markets, camps, and open questions', async () => {
+    const { c } = await campaignWithParty()
+    const reply = (q: string) => scriptedReply(c.id, { entries: [P(q)], memory: [] })
+    expect((await reply('Any rumours?')).text).toMatch(/“.+”/)
+    expect((await reply('What can we buy at the market?')).text).toContain('wares')
+    expect((await reply('Who stole the crown?')).text).toContain('oracle offers')
+    expect((await reply('How many guards are there?')).text).toContain('oracle says')
+    const choices = (await reply('we sing a sea shanty badly')).choices!.map((x) => x.action.k)
+    expect(choices).toEqual(expect.arrayContaining(['rumour', 'travel', 'shop', 'camp']))
+  })
+
+  it('doesn’t repeat itself when it can help it', async () => {
+    const { c } = await campaignWithParty()
+    const seen = new Set<string>()
+    let entries: BotEntry[] = []
+    for (let i = 0; i < 20; i++) {
+      const r = await scriptedReply(c.id, { entries: [...entries, P('✨ Something happens')], memory: [] })
+      seen.add(r.text)
+      entries = [...entries, P('✨ Something happens'), DM(r.text)]
+    }
+    expect(seen.size).toBe(20)
+  })
+
   it('runs a whole scene: choices move the story, checks wait for the players', async () => {
     const adv = ADVENTURES[0]
     const c = await startAdventure(adv)

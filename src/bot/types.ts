@@ -39,6 +39,12 @@ export type ScriptAction =
   | { k: 'place' }
   | { k: 'loot' }
   | { k: 'restart' }
+  | { k: 'rumour' }
+  | { k: 'weather' }
+  | { k: 'shop' }
+  | { k: 'camp' }
+  | { k: 'travel' }
+  | { k: 'senses' }
 
 export type BotEntry =
   | {

@@ -5,16 +5,22 @@ import { getState, updateAdventureRun } from '../data/store'
 import type { AdventureRun, Entity, Kind, MonsterGroup } from '../data/types'
 import { loadSrd } from '../srd/srd'
 import { generateLoot, type Tier } from '../tools/loot'
-import { makeName, placeName, tavernName } from '../tools/names'
-import { type Rng, pick, secureRng } from '../tools/rng'
+import { makeName, type NameStyle, placeName, tavernName } from '../tools/names'
+import { type Rng, secureRng } from '../tools/rng'
+import { answer, isQuestion, namedFoes, oracleAnswer } from './answers'
 import { party } from './context'
+import {
+  CAMP, CHECK_FAILS, CHECK_PROMPTS, EVENTS, FIGHT_INTROS, FIGHT_OUTROS, FIGHTS, MANNERS, OCCUPATIONS, OPEN_ENDED, PLACE_LOOKS, RUMOURS, SHOP,
+  SHOPKEEPERS, SIGHTS, SMELLS, SOUNDS, TRAVEL, WANTS, WEATHER,
+} from './offlineTables'
 import { newId } from './store'
 import type { BotEntry, BotLog, Choice, ScriptAction, ToolCall } from './types'
 
 /**
  * The offline Bot DM. It needs no internet or AI: it reads out the adventure,
- * offers choices, asks for checks, starts fights, and answers yes/no questions
- * with an oracle roll. All its tables are original writing.
+ * offers choices, asks for checks, starts fights, answers questions about the
+ * rules, the SRD and the party, and rolls an oracle for anything else.
+ * All its tables are original writing (see offlineTables.ts).
  */
 
 export interface Reply {
@@ -25,115 +31,11 @@ export interface Reply {
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 
-// ---------- original tables ----------
-
-const ORACLE = [
-  'No, and things get worse.',
-  'No.',
-  'No, but there is a small consolation.',
-  'Yes, but there is a cost or a complication.',
-  'Yes.',
-  'Yes, and something extra goes your way.',
-]
-
-const EVENTS = [
-  'A sudden downpour drives everyone under the nearest roof, where strangers are already sheltering.',
-  'A child runs up, presses a folded note into the nearest hand, and vanishes into the crowd.',
-  'Smoke rises on the horizon: something is burning, and it is not a campfire.',
-  'A merchant’s cart has lost a wheel across the road. The merchant looks very nervous about the cargo.',
-  'Someone has been following the party for an hour. They duck out of sight when noticed.',
-  'A bell rings three times in the distance. The locals stop what they are doing and go quiet.',
-  'An old soldier recognises one of you, or claims to, and insists on buying a drink.',
-  'Tracks cross the path: large, clawed, and fresh. They lead toward water.',
-  'A wanted poster on a post shows a face the party has seen before.',
-  'The ground shakes briefly. Birds burst from the trees all at once.',
-  'A wounded messenger staggers in with a sealed letter for someone who is not here.',
-  'Two rival guild members are about to come to blows in the street, and each wants the party on their side.',
-  'A stray dog adopts the party and refuses to leave. It seems to know the way somewhere.',
-  'Strange music drifts from a building that everyone insists has been empty for years.',
-  'A shrine by the road has fresh offerings, and one of them is a weapon still wet with blood.',
-  'Fog rolls in thick and fast. Voices call out from inside it, using the party’s names.',
-  'A noble’s carriage stops beside the party, and a gloved hand beckons from the window.',
-  'The party’s next meal or drink tastes strange. Someone nearby is watching closely to see if they finish it.',
-  'A map falls out of a passing traveller’s pack. An X is marked in fresh ink.',
-  'Lightning strikes a tree nearby, splitting it open to show something hidden inside the trunk.',
-]
-
-const PLACE_LOOKS = [
-  'Moss-covered stones lean together like old men sharing a secret.',
-  'The air smells of wet ash, and the only sound is dripping water.',
-  'Lanterns burn in the windows, but no one answers a knock.',
-  'Wildflowers grow here in a perfect ring, and nothing else grows inside it.',
-  'Carvings on the walls show a battle; someone has scratched out every face.',
-  'The floor is scattered with old bones, picked clean and neatly sorted by size.',
-  'A cold wind blows from a crack in the ground, carrying a faint hum.',
-  'Everything is covered in dust except one chair, which looks recently used.',
-]
-
-const MANNERS = [
-  'speaks in a whisper and keeps glancing at the door',
-  'laughs too loudly at everything',
-  'is suspicious of strangers but loves to gossip',
-  'wants something from the party and is bad at hiding it',
-  'is kind, tired, and owed money by half the town',
-  'answers every question with another question',
-  'is very proud of a small and unimpressive achievement',
-  'is plainly lying about something, but seems frightened rather than wicked',
-]
-
-/** Random fights by party level: original groupings of SRD 5.2 monsters. */
-const FIGHTS: { upTo: number; groups: { name: string; count: number }[][] }[] = [
-  {
-    upTo: 2,
-    groups: [
-      [{ name: 'Goblin Warrior', count: 3 }],
-      [{ name: 'Wolf', count: 2 }],
-      [{ name: 'Skeleton', count: 3 }],
-      [{ name: 'Bandit', count: 3 }],
-      [{ name: 'Giant Rat', count: 4 }],
-      [{ name: 'Kobold Warrior', count: 4 }],
-      [{ name: 'Cultist', count: 2 }, { name: 'Zombie', count: 1 }],
-    ],
-  },
-  {
-    upTo: 4,
-    groups: [
-      [{ name: 'Bugbear Warrior', count: 1 }, { name: 'Goblin Warrior', count: 3 }],
-      [{ name: 'Ghoul', count: 2 }],
-      [{ name: 'Hobgoblin Warrior', count: 3 }],
-      [{ name: 'Dire Wolf', count: 2 }],
-      [{ name: 'Bandit Captain', count: 1 }, { name: 'Bandit', count: 3 }],
-      [{ name: 'Gnoll Warrior', count: 3 }],
-      [{ name: 'Harpy', count: 2 }],
-    ],
-  },
-  {
-    upTo: 8,
-    groups: [
-      [{ name: 'Owlbear', count: 1 }],
-      [{ name: 'Ogre', count: 2 }],
-      [{ name: 'Wight', count: 1 }, { name: 'Zombie', count: 4 }],
-      [{ name: 'Manticore', count: 1 }],
-      [{ name: 'Gargoyle', count: 2 }],
-      [{ name: 'Basilisk', count: 1 }],
-    ],
-  },
-  {
-    upTo: 99,
-    groups: [
-      [{ name: 'Troll', count: 2 }],
-      [{ name: 'Hill Giant', count: 2 }],
-      [{ name: 'Wraith', count: 1 }, { name: 'Specter', count: 3 }],
-      [{ name: 'Young Green Dragon', count: 1 }],
-    ],
-  },
-]
-
 // ---------- helpers ----------
 
 const HELP =
-  'Tap an option below, or type a yes/no question ending in “?” and I’ll roll the oracle. ' +
-  'I’m the offline bot, so I can’t follow everything you type; for a DM that understands anything, switch to Claude or a local AI in Bot DM settings.'
+  'Tap an option below, or type to me: ask about the rules, a monster, a spell or your characters, say what you do (“I climb the wall”), or ask a question and I’ll roll the oracle. Type **help** for more. ' +
+  'I’m the offline bot, so I can’t follow everything; for a DM that understands anything, switch to Claude or a local AI in Bot DM settings.'
 
 function words(s: string): Set<string> {
   return new Set(
@@ -179,15 +81,29 @@ interface Ctx {
   scene?: AdvScene
   byId: Map<string, Entity>
   rng: Rng
+  /** What the bot said lately, so it can avoid repeating itself. */
+  recent: string
 }
 
-function context(cid: string, rng: Rng): Ctx {
+/** A random line the bot hasn't used lately, if there is one. */
+function fresh<T extends string>(ctx: Ctx, list: readonly T[]): T {
+  const unused = list.filter((x) => !ctx.recent.includes(x))
+  const from = unused.length ? unused : list
+  return from[(ctx.rng(from.length) - 1) % from.length]
+}
+const anyOf = <T,>(rng: Rng, list: readonly T[]): T => list[(rng(list.length) - 1) % list.length]
+
+function context(cid: string, rng: Rng, entries: BotEntry[] = []): Ctx {
   const { campaigns, entities } = getState()
   const run = campaigns.find((c) => c.id === cid)?.adventure
   const adv = getAdventure(run?.id)
   const scene = adv && run ? (findScene(adv, run.scene) ?? allScenes(adv)[0]).scene : undefined
   const byId = new Map(entities.filter((e) => e.campaignId === cid).map((e) => [e.id, e]))
-  return { cid, run, scene, byId, rng }
+  const recent = entries
+    .slice(-40)
+    .flatMap((e) => (e.t === 'dm' ? [e.text] : []))
+    .join('\n')
+  return { cid, run, scene, byId, rng, recent }
 }
 
 const entityOf = (ctx: Ctx, kind: Kind, key: string | undefined) => (key && ctx.run ? ctx.byId.get(ctx.run.keys[runKey(kind, key)] ?? '') : undefined)
@@ -214,6 +130,10 @@ function freeChoices(ctx: Ctx): Choice[] {
     { label: '🗺️ Explore somewhere', action: { k: 'place' } },
     { label: '🧑 Meet someone', action: { k: 'meet' } },
     { label: '✨ Something happens', action: { k: 'event' } },
+    { label: '👂 Hear a rumour', action: { k: 'rumour' } },
+    { label: '🥾 Travel on', action: { k: 'travel' } },
+    { label: '🛒 Visit a market', action: { k: 'shop' } },
+    { label: '🏕️ Make camp', action: { k: 'camp' } },
   ]
   const encounters = [...ctx.byId.values()].filter((e) => e.kind === 'encounter').slice(0, 3)
   for (const e of encounters) out.push({ label: `⚔️ Fight: ${e.name}`, action: { k: 'fight', encounter: e.id } })
@@ -233,7 +153,7 @@ function readScene(ctx: Ctx): string {
 /** What the party sees when they look around: the place, and who is here. */
 function lookAround(ctx: Ctx): string {
   const sc = ctx.scene
-  if (!sc) return pick(PLACE_LOOKS, ctx.rng)
+  if (!sc) return `${fresh(ctx, PLACE_LOOKS)}\n${senses(ctx)}`
   const place = entityOf(ctx, 'location', sc.location)
   const people = (sc.npcs ?? []).map((k) => entityOf(ctx, 'npc', k)).filter((e): e is Entity => !!e)
   const lines = [place ? `**${place.name}**. ${str(place.fields.description)}` : readScene(ctx)]
@@ -260,8 +180,18 @@ function monsterGroups(ctx: Ctx, encounterId: string): { name: string; count: nu
     })
   }
   const lvl = partyTier(ctx.cid)
-  return pick(FIGHTS.find((f) => lvl <= f.upTo)!.groups, ctx.rng)
+  return anyOf(ctx.rng, FIGHTS.find((f) => lvl <= f.upTo)!.groups)
 }
+
+function senses(ctx: Ctx): string {
+  return `You notice ${fresh(ctx, SIGHTS)}. You hear ${fresh(ctx, SOUNDS)}, and smell ${fresh(ctx, SMELLS)}.`
+}
+
+/** Winter, spring, summer or autumn, from today's date. */
+const season = () => [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0][new Date().getMonth()]
+
+const STYLES: NameStyle[] = ['human', 'human', 'human', 'elf', 'dwarf', 'halfling', 'gnome', 'orc']
+const someone = (ctx: Ctx) => makeName(anyOf(ctx.rng, STYLES), ctx.rng)
 
 async function lootText(cid: string, rng: Rng): Promise<string> {
   const lvl = partyTier(cid)
@@ -275,7 +205,7 @@ async function lootText(cid: string, rng: Rng): Promise<string> {
 
 // ---------- doing a choice ----------
 
-async function act(ctx: Ctx, a: ScriptAction): Promise<Reply> {
+async function act(ctx: Ctx, a: ScriptAction, foes?: { name: string; count: number }[]): Promise<Reply> {
   const choices = () => sceneChoices(ctx)
   switch (a.k) {
     case 'look':
@@ -296,8 +226,8 @@ async function act(ctx: Ctx, a: ScriptAction): Promise<Reply> {
     }
     case 'check':
       return {
-        text: `Who tries? Each character who has a go taps **Roll**.`,
-        calls: [check(a.skill, a.dc, a.text, 'Nothing comes of it this time.', '')],
+        text: fresh(ctx, CHECK_PROMPTS),
+        calls: [check(a.skill, a.dc, a.text, fresh(ctx, CHECK_FAILS), '')],
       }
     case 'talk': {
       const n = ctx.byId.get(a.npc)
@@ -312,11 +242,14 @@ async function act(ctx: Ctx, a: ScriptAction): Promise<Reply> {
       }
     }
     case 'fight': {
-      const groups = monsterGroups(ctx, a.encounter)
+      const groups = foes?.length ? foes : monsterGroups(ctx, a.encounter)
       const enc = a.encounter ? ctx.byId.get(a.encounter) : undefined
-      const setup = enc ? str(enc.fields.setup) : `${groups.map((g) => `${g.count} × ${g.name}`).join(' and ')} attack!`
+      const one = groups.length === 1 && groups[0].count === 1
+      const who = groups.map((g) => (g.count === 1 ? `${/^[AEIOU]/.test(g.name) ? "an" : "a"} ${g.name}` : `${g.count} × ${g.name}`)).join(' and ')
+      const setup = enc && str(enc.fields.setup) ? str(enc.fields.setup) : fresh(ctx, FIGHT_INTROS).replace('{foes}', who).replace('{s}', one ? 's' : '').replace('{have}', one ? 'has' : 'have')
+      const setupText = setup.charAt(0).toUpperCase() + setup.slice(1)
       return {
-        text: `${setup}\nRoll the fight on the combat tracker; come back here when it’s over.`,
+        text: `${setupText}\n${fresh(ctx, FIGHT_OUTROS)}`,
         calls: [{ id: newId(), name: 'start_combat', input: { monsters: groups } }],
         choices: ctx.scene
           ? [{ label: '💰 Search for treasure', action: { k: 'treasure' } }, ...sceneChoices(ctx).filter((c) => c.action.k !== 'fight' && c.action.k !== 'treasure')]
@@ -331,24 +264,53 @@ async function act(ctx: Ctx, a: ScriptAction): Promise<Reply> {
     }
     case 'loot':
       return { text: `${await lootText(ctx.cid, ctx.rng)}\nAdd what you keep to your character sheets.`, calls: [], choices: freeChoices(ctx) }
-    case 'oracle': {
-      const r = ctx.rng(6)
-      return { text: `🔮 The oracle answers (${r} of 6): **${ORACLE[r - 1]}**`, calls: [], choices: choices() }
-    }
+    case 'oracle':
+      return { text: oracleAnswer('?', ctx.rng), calls: [], choices: choices() }
     case 'event':
-      return { text: pick(EVENTS, ctx.rng), calls: [], choices: choices() }
+      return { text: fresh(ctx, EVENTS), calls: [], choices: choices() }
+    case 'rumour': {
+      const teller = `**${someone(ctx)}**, ${anyOf(ctx.rng, OCCUPATIONS)},`
+      return { text: `${teller} ${anyOf(ctx.rng, ['leans in close', 'lowers their voice', 'looks around, then whispers', 'grins and says'])}: “${fresh(ctx, RUMOURS)}”`, calls: [], choices: choices() }
+    }
+    case 'weather':
+      return { text: `🌦️ ${fresh(ctx, WEATHER[season()])}`, calls: [], choices: choices() }
+    case 'travel':
+      return { text: `${fresh(ctx, WEATHER[season()])}\n${fresh(ctx, TRAVEL)}`, calls: [], choices: choices() }
+    case 'camp': {
+      const night = fresh(ctx, CAMP)
+      const trouble = ctx.rng(6) === 1
+      return {
+        text: `${night}${trouble ? '\nThen, in the dark, something comes for the camp…' : '\nIf the night passes in peace, everyone gets the benefits of a Long Rest.'}`,
+        calls: [],
+        choices: trouble ? [{ label: '⚔️ Defend the camp', action: { k: 'fight', encounter: '' } }, ...choices()] : choices(),
+      }
+    }
+    case 'shop': {
+      const wares = [...SHOP].sort(() => ctx.rng(3) - 2).slice(0, 7)
+      return {
+        text: [`🛒 ${anyOf(ctx.rng, SHOPKEEPERS)} runs the stall. Today’s wares:`, ...wares.map((w) => `- ${w.name}: ${w.price}`), 'Haggling? Say “I haggle” and roll Persuasion.'].join('\n'),
+        calls: [],
+        choices: choices(),
+      }
+    }
+    case 'senses':
+      return { text: senses(ctx), calls: [], choices: choices() }
     case 'place': {
       const locs = [...ctx.byId.values()].filter((e) => e.kind === 'location')
-      const loc = locs.length && ctx.rng(3) > 1 ? pick(locs, ctx.rng) : null
+      const loc = locs.length && ctx.rng(3) > 1 ? anyOf(ctx.rng, locs) : null
       const text = loc
-        ? `**${loc.name}**. ${str(loc.fields.description) || pick(PLACE_LOOKS, ctx.rng)}`
-        : `**${ctx.rng(2) === 1 ? placeName(ctx.rng) : tavernName(ctx.rng)}**. ${pick(PLACE_LOOKS, ctx.rng)}`
+        ? `**${loc.name}**. ${str(loc.fields.description) || fresh(ctx, PLACE_LOOKS)}`
+        : `**${ctx.rng(2) === 1 ? placeName(ctx.rng) : tavernName(ctx.rng)}**. ${fresh(ctx, PLACE_LOOKS)} You notice ${fresh(ctx, SIGHTS)}.`
       return { text, calls: [], choices: choices() }
     }
     case 'meet': {
       const npcs = [...ctx.byId.values()].filter((e) => e.kind === 'npc')
-      if (npcs.length && ctx.rng(3) > 1) return act(ctx, { k: 'talk', npc: pick(npcs, ctx.rng).id })
-      return { text: `You meet **${makeName('human', ctx.rng)}**, who ${pick(MANNERS, ctx.rng)}.`, calls: [], choices: choices() }
+      if (npcs.length && ctx.rng(3) > 1) return act(ctx, { k: 'talk', npc: anyOf(ctx.rng, npcs).id })
+      return {
+        text: `You meet **${someone(ctx)}**, ${anyOf(ctx.rng, OCCUPATIONS)}, who ${fresh(ctx, MANNERS)}. They ${fresh(ctx, WANTS)}.`,
+        calls: [],
+        choices: choices(),
+      }
     }
   }
 }
@@ -368,7 +330,7 @@ export function currentChoices(entries: BotEntry[]): Choice[] {
 
 /** The scripted bot's next message. */
 export async function scriptedReply(cid: string, log: BotLog, rng: Rng = secureRng): Promise<Reply> {
-  const ctx = context(cid, rng)
+  const ctx = context(cid, rng, log.entries)
   const last = lastReal(log.entries)
 
   // A check the bot asked for has been rolled: say how it went.
@@ -386,10 +348,40 @@ export async function scriptedReply(cid: string, log: BotLog, rng: Rng = secureR
 
   if (last.t === 'player') {
     const offered = currentChoices(log.entries.slice(0, log.entries.lastIndexOf(last)))
-    const pickd = matchChoice(last.text, offered.length ? offered : sceneChoices(ctx))
-    if (pickd) return act(ctx, pickd.action)
-    if (last.text.trim().endsWith('?')) return act(ctx, { k: 'oracle' })
-    return { text: `Decide together how that goes, then carry on. ${HELP}`, calls: [], choices: sceneChoices(ctx) }
+    const pickd = () => matchChoice(last.text, offered.length ? offered : sceneChoices(ctx))
+    const question = isQuestion(last.text)
+    // Asking something: answer it if we can. Doing something: the choices on offer come first.
+    if (!question) {
+      // "I attack the bandits": fight what they named, unless the scene has its own fight.
+      const foes = await namedFoes(last.text)
+      const c = pickd()
+      if (foes.length && c?.action.k !== 'fight') return act(ctx, { k: 'fight', encounter: '' }, foes)
+      if (foes.length && c?.action.k === 'fight' && !c.action.encounter) return act(ctx, c.action, foes)
+      if (c) return act(ctx, c.action)
+    }
+    const sc = ctx.scene
+    const a = await answer(
+      {
+        cid,
+        rng,
+        who: last.who,
+        place: entityOf(ctx, 'location', sc?.location),
+        people: (sc?.npcs ?? []).map((k) => entityOf(ctx, 'npc', k)).filter((e): e is Entity => !!e),
+      },
+      last.text,
+    )
+    if (a?.action) return act(ctx, a.action)
+    if (a) return { text: a.text, calls: a.calls ?? [], choices: sceneChoices(ctx) }
+    if (question) {
+      // "Can we talk to Marta?" picks the choice; "how does sneak attack work?" doesn't start a fight.
+      const c = pickd()
+      if (c && ['talk', 'scene', 'check'].includes(c.action.k)) return act(ctx, c.action)
+      return { text: oracleAnswer(last.text, rng), calls: [], choices: sceneChoices(ctx) }
+    }
+    if (/\b(attack|fight|charge|kill)\b/i.test(last.text)) {
+      return { text: 'Who are you attacking? Name them (“I attack the wolves”), or decide together how it goes.', calls: [], choices: sceneChoices(ctx) }
+    }
+    return { text: fresh(ctx, OPEN_ENDED), calls: [], choices: sceneChoices(ctx) }
   }
 
   return { text: HELP, calls: [], choices: sceneChoices(ctx) }

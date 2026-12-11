@@ -6,7 +6,7 @@ import { type BotSettings as Settings, CLAUDE_MODELS, botSettings } from '../bot
 import type { BotMode } from '../bot/types'
 
 const MODES: { mode: BotMode; title: string; text: string }[] = [
-  { mode: 'scripted', title: '📜 Scripted (offline)', text: 'Free and works anywhere. Reads out adventures, offers choices, asks for checks and starts fights. Understands taps more than typing.' },
+  { mode: 'scripted', title: '📜 Scripted (offline)', text: 'Free and works anywhere. Reads out adventures, offers choices, asks for checks and starts fights. Answers rules, spell, monster and party questions, rolls dice, and has an oracle for the rest. Type “help” to see what it understands.' },
   { mode: 'claude', title: '✨ Claude AI', text: 'A full storyteller that understands anything you type. Needs internet and your own Claude API key (you pay Anthropic for what you use).' },
   { mode: 'local', title: '🖥️ Local AI', text: 'Uses an AI model running on a computer in your home (Ollama or LM Studio). Free, private, no API key; needs the computer on.' },
 ]
