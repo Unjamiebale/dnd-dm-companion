@@ -18,7 +18,7 @@ Safari → Share → "Add to Home Screen". Runs on one phone at the table, works
 - [x] **Stage 1 – Campaign builder:** campaigns, sessions, locations, NPCs, monsters, encounters, items, notes; saved on-device; export/import backup
 - [x] **Stage 2 – DM toolkit:** dice roller, initiative/combat tracker (HP, conditions), SRD monster/spell reference, name & loot generators
 - [x] **Stage 3 – Premade campaigns (human DM):** 1–2 original adventures with a guided scene-by-scene runner
-- [ ] **Stage 4 – Party & characters:** player characters, stats, inventory, party overview — *built, waiting for Ben to check off*
+- [x] **Stage 4 – Party & characters:** player characters, stats, inventory, party overview
 - [ ] **Stage 5 – Bot DM:** scripted offline mode + Claude AI mode + local network AI mode (switchable), wired into dice/combat/characters
   - Local AI: connect to a model server on a PC on the home network (e.g. Ollama or LM Studio) by address; no internet or API key needed
   - Note: the app is served over HTTPS, so Safari will block plain `http://` calls to the PC. The local server needs an HTTPS address (e.g. via Tailscale or a local reverse proxy); setup steps to be worked out in this stage
