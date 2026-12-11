@@ -1,5 +1,6 @@
 import { coinsOf } from './character'
 import { KIND_DEFS } from './schema'
+import { reviveGrid } from '../tools/map'
 import { type AdventureRun, type Campaign, type Entity, type FieldValue, isKind } from './types'
 
 export const BACKUP_APP = 'dnd-dm-companion'
@@ -93,6 +94,11 @@ function cleanFields(kind: Entity['kind'], raw: unknown): Record<string, FieldVa
       case 'coins':
         if (isObj(v)) out[def.key] = coinsOf(v)
         break
+      case 'grid': {
+        const g = reviveGrid(v)
+        if (g) out[def.key] = g
+        break
+      }
       case 'abilities':
         if (isObj(v)) {
           const score = (k: string) => (typeof v[k] === 'number' ? (v[k] as number) : 10)

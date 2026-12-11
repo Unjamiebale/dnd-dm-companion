@@ -115,6 +115,7 @@ function newFields(kind: Kind, entities: Entity[]): Record<string, FieldValue> {
   if (kind === 'character') {
     return { level: 1, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }
   }
+  if (kind === 'map') return { width: 16, height: 16 }
   return {}
 }
 

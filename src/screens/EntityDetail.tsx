@@ -9,6 +9,7 @@ import type { Entity, Kind, MonsterGroup } from '../data/types'
 import { href, navigate } from '../router'
 import { NotFound } from '../components/NotFound'
 import { CharacterSheet } from './CharacterSheet'
+import { MapBoard } from './MapBoard'
 import { errorText, sortEntities, useCampaign } from './common'
 
 export function EntityDetail({ cid, kind, id }: { cid: string; kind: Kind; id: string }) {
@@ -75,8 +76,12 @@ export function EntityDetail({ cid, kind, id }: { cid: string; kind: Kind; id: s
           </button>
         )}
 
+        {kind === 'map' && <MapBoard key={entity.id} entity={entity} entities={entities} />}
+
         {kind === 'character' ? (
           <CharacterSheet e={entity} />
+        ) : kind === 'map' ? (
+          shown.filter((f) => f.key !== 'width' && f.key !== 'height').map((f) => <FieldView key={f.key} def={f} value={entity.fields[f.key]} byId={byId} />)
         ) : shown.length === 0 ? (
           <p className="empty">
             Nothing filled in yet. <a href={href({ name: 'entityEdit', cid, kind, id })}>Add details</a>

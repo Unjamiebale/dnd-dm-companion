@@ -104,6 +104,9 @@ export function FieldView({ def, value, byId }: { def: FieldDef; value: FieldVal
       ) : null
       break
     }
+    case 'grid':
+      body = null
+      break
     default:
       body = typeof value === 'string' && value.trim() ? value : null
   }

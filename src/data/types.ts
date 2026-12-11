@@ -1,4 +1,4 @@
-export const KINDS = ['character', 'session', 'location', 'npc', 'monster', 'encounter', 'item', 'note'] as const
+export const KINDS = ['character', 'session', 'location', 'npc', 'monster', 'encounter', 'item', 'note', 'map'] as const
 export type Kind = (typeof KINDS)[number]
 
 export function isKind(value: unknown): value is Kind {
@@ -58,7 +58,31 @@ export interface Coins {
   pp: number
 }
 
-export type FieldValue = string | number | boolean | string[] | MonsterGroup[] | Abilities | InventoryItem[] | Coins | null
+/** A creature or marker on a battle map. */
+export interface MapToken {
+  id: string
+  label: string
+  /** #rrggbb */
+  color: string
+  x: number
+  y: number
+  /** Walking speed in feet. */
+  speed: number
+  /** Feet moved this turn. */
+  used: number
+  /** The character or combat-tracker creature this token stands for. */
+  ref?: { kind: 'character' | 'combatant'; id: string }
+}
+
+/** A battle map: w × h squares of 5 ft, tiles as one character each (see tools/map.ts). */
+export interface MapGrid {
+  w: number
+  h: number
+  tiles: string
+  tokens: MapToken[]
+}
+
+export type FieldValue = string | number | boolean | string[] | MonsterGroup[] | Abilities | InventoryItem[] | Coins | MapGrid | null
 
 /** Every record inside a campaign (session, NPC, monster, …) has this shape. */
 export interface Entity {

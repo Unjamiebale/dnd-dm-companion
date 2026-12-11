@@ -20,6 +20,8 @@ export type FieldDef = { key: string; label: string; hint?: string } & (
   | { type: 'picks'; options: readonly string[] }
   | { type: 'inventory' }
   | { type: 'coins' }
+  /** A battle map; edited on the map's own page, not in the form. */
+  | { type: 'grid' }
 )
 
 /** Conditions a character can have (the SRD list plus Concentrating; Exhaustion has its own field). */
@@ -206,6 +208,29 @@ export const KIND_DEFS: Record<Kind, KindDef> = {
     ],
     subtitle: (e) => join(str(e, 'type'), str(e, 'rarity'), e.fields.attunement === true && 'attunement', str(e, 'value')),
   },
+  map: {
+    kind: 'map',
+    label: 'Map',
+    plural: 'Maps',
+    icon: '🧭',
+    nameLabel: 'Map name',
+    fields: [
+      { key: 'width', label: 'Width (squares)', type: 'number', min: 4, hint: '4 to 40; each square is 5 ft.' },
+      { key: 'height', label: 'Height (squares)', type: 'number', min: 4 },
+      { key: 'location', label: 'Location', type: 'ref', to: 'location' },
+      { key: 'grid', label: 'Map', type: 'grid' },
+      { key: 'notes', label: 'Notes', type: 'textarea', hint: 'Traps, secret doors, what is where' },
+    ],
+    subtitle: (e, nameOf) => {
+      const g = e.fields.grid as { tokens?: unknown[] } | undefined
+      const n = Array.isArray(g?.tokens) ? g.tokens.length : 0
+      return join(
+        num(e, 'width') !== undefined && `${num(e, 'width')} × ${num(e, 'height') ?? num(e, 'width')} squares`,
+        nameOf(str(e, 'location')),
+        n > 0 && `${n} token${n === 1 ? '' : 's'}`,
+      )
+    },
+  },
   note: {
     kind: 'note',
     label: 'Note',
@@ -272,6 +297,8 @@ export function hasValue(def: FieldDef, value: FieldValue | undefined): boolean 
       return Array.isArray(value) && value.length > 0
     case 'coins':
       return typeof value === 'object' && !Array.isArray(value) && Object.values(value).some((n) => typeof n === 'number' && n !== 0)
+    case 'grid':
+      return false
     default:
       return typeof value === 'string' && value.trim() !== ''
   }

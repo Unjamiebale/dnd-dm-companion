@@ -804,3 +804,46 @@ p.chips .chip { padding: 4px 12px; }
 .gen-char h2 { margin-bottom: 2px; }
 .gen-char .save-to { margin-top: 10px; }
 .twist { margin: 6px 0 10px; }
+
+/* Battle maps */
+.map-board { margin: 8px 0 16px; }
+.tile-palette { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tile-btn {
+  display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px 4px 4px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 0.85rem;
+}
+.tile-btn.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.swatch { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(0, 0, 0, 0.4); }
+.map-status { min-height: 1.5em; margin: 8px 0 6px; font-size: 0.9rem; }
+.map-scroll {
+  overflow: auto; max-height: 62vh; border: 1px solid var(--line); border-radius: 10px; background: #120c08;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+}
+.map-svg { display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.map-svg.paint { touch-action: none; }
+.map-svg .sq { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1; }
+.map-svg text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.map-svg .mark { fill: rgba(255, 255, 255, 0.45); }
+.map-svg .reach { fill: rgba(232, 193, 112, 0.28); stroke: rgba(232, 193, 112, 0.5); stroke-width: 1; pointer-events: none; }
+.map-svg .path { fill: none; stroke: #fff3c4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 0; opacity: 0.9; pointer-events: none; }
+.map-svg .cost { fill: #1a120c; font-weight: 700; paint-order: stroke; stroke: #fff3c4; stroke-width: 3px; }
+.map-svg .chip-c { stroke: #1a120c; stroke-width: 2; }
+.map-svg .chip-c.on { stroke: #fff; stroke-width: 3; }
+.map-svg .turn-ring { fill: none; stroke: var(--gold); stroke-width: 3; stroke-dasharray: 4 3; }
+.map-svg .token-text { fill: #1a120c; font-weight: 700; font-family: system-ui, sans-serif; }
+.map-svg .token.down { opacity: 0.55; }
+.map-tools { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.map-tools .btn-row .btn { min-width: 44px; }
+.token-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.token-add input { flex: 1 1 100%; }
+.colors { display: flex; gap: 6px; flex: 1; }
+.color { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); }
+.color.on { border-color: #fff; box-shadow: 0 0 0 2px var(--gold); }
+.token-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.token-list li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); }
+.token-list li.on { border-color: var(--gold); }
+.token-name { flex: 1; min-width: 0; text-align: left; background: none; border: none; color: var(--ink); font: inherit; min-height: 36px; }
+.dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; border: 1px solid #000; }
+.token-list .speed { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.85rem; }
+.token-list .speed input { width: 56px; padding: 4px 6px; min-height: 36px; text-align: center; }
+.tiles li:last-child:nth-child(odd) { grid-column: span 2; }

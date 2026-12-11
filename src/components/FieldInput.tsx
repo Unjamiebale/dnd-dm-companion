@@ -91,6 +91,8 @@ export function FieldInput({ def, value, onChange, entities, selfId, fields = {}
       if (options.length === 0 && !v) return null
       return <ChoiceInput id={id} label={label} fieldKey={def.key} options={options} value={v} hint={def.hint} onChange={onChange} />
     }
+    case 'grid':
+      return null
     case 'tags':
       return <TagsInput id={id} label={def.label} options={def.options} value={typeof value === 'string' ? value : ''} onChange={onChange} />
     case 'check':
