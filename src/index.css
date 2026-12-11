@@ -857,3 +857,9 @@ p.chips .chip { padding: 4px 12px; }
 .pdf-icon { width: 56px; text-align: center; }
 .scan-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
 .empty .btn + .btn { margin-top: 8px; }
+
+/* Holiday adventures */
+.coming-up h2 { margin: 2px 0 6px; }
+.coming-up .list { margin: 0; }
+.holiday summary .muted { font-size: 0.8rem; }
+.holiday .list { margin: 8px 0 0; }

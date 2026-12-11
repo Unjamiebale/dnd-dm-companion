@@ -13,6 +13,10 @@ export interface Adventure {
   levels: string
   players: string
   length: string
+  /** Set for the holiday adventures: a holiday id from holidays.ts. */
+  holiday?: string
+  /** Holiday adventures: a longer 'Campaign' (part of the Year of Feasts) or a 'One-shot' for one evening. */
+  format?: 'Campaign' | 'One-shot'
   /** What the players get: a short pitch, safe to read out. */
   pitch: string
   /** DM-only: what is really going on. */

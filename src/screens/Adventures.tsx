@@ -4,11 +4,39 @@ import { RulesText } from '../components/RulesText'
 import { TopBar } from '../components/TopBar'
 import { ADVENTURES, allScenes, getAdventure } from '../adventures'
 import { startAdventure } from '../adventures/start'
+import { HOLIDAYS, YEAR_OF_FEASTS, getHoliday, upcoming } from '../adventures/holidays'
+import type { Adventure } from '../adventures/types'
 import { useStore } from '../data/store'
 import { href, navigate } from '../router'
 import { errorText } from './common'
 
+const levelText = (l: string) => (/[–-]/.test(l) ? `Levels ${l}` : `Level ${l}`)
+
+function AdventureRow({ a }: { a: Adventure }) {
+  return (
+    <li>
+      <a className="row" href={href({ name: 'adventure', aid: a.id })}>
+        <span className="row-icon">{a.format === 'One-shot' ? '📜' : '📖'}</span>
+        <span className="row-main">
+          <span className="row-title">{a.title}</span>
+          <span className="row-sub">
+            {a.format ? `${a.format} · ` : ''}{levelText(a.levels)} · {a.length}
+          </span>
+        </span>
+        <span className="chev">›</span>
+      </a>
+    </li>
+  )
+}
+
+const inDays = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`)
+
 export function Adventures() {
+  const original = ADVENTURES.filter((a) => !a.holiday)
+  const forHoliday = (id: string) =>
+    ADVENTURES.filter((a) => a.holiday === id).sort((x, y) => (x.format === y.format ? 0 : x.format === 'Campaign' ? -1 : 1))
+  const next = upcoming().find((u) => forHoliday(u.holiday.id).length > 0)
+
   return (
     <>
       <TopBar back={{ name: 'home' }} title="Premade adventures" />
@@ -17,26 +45,57 @@ export function Adventures() {
           Ready-to-run original adventures. Starting one makes a new campaign with its people, places, monsters and
           encounters, and a scene-by-scene guide to run it.
         </p>
+
+        {next && (
+          <section className="card coming-up">
+            <span className="eyebrow">
+              Coming up {inDays(next.days)} · {next.date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}
+            </span>
+            <h2>
+              {next.holiday.emoji} {next.holiday.name}
+            </h2>
+            <ul className="list">
+              {forHoliday(next.holiday.id).map((a) => (
+                <AdventureRow key={a.id} a={a} />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <h2 className="section-title">Adventures</h2>
         <ul className="list">
-          {ADVENTURES.map((a) => (
-            <li key={a.id}>
-              <a className="row" href={href({ name: 'adventure', aid: a.id })}>
-                <span className="row-icon">📖</span>
-                <span className="row-main">
-                  <span className="row-title">{a.title}</span>
-                  <span className="row-sub">
-                    Levels {a.levels} · {a.players} players · {a.length}
-                  </span>
-                </span>
-                <span className="chev">›</span>
-              </a>
-            </li>
+          {original.map((a) => (
+            <AdventureRow key={a.id} a={a} />
           ))}
         </ul>
+
+        {HOLIDAY_COUNT() > 0 && (
+          <>
+            <h2 className="section-title">Holidays through the year</h2>
+            <details className="card fold">
+              <summary>Playing the whole year</summary>
+              <p>{YEAR_OF_FEASTS}</p>
+            </details>
+            {HOLIDAYS.filter((h) => forHoliday(h.id).length).map((h) => (
+              <details key={h.id} className="card fold holiday" open={h.id === next?.holiday.id}>
+                <summary>
+                  {h.emoji} {h.name} <span className="muted">· {h.when}</span>
+                </summary>
+                <ul className="list">
+                  {forHoliday(h.id).map((a) => (
+                    <AdventureRow key={a.id} a={a} />
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </>
+        )}
       </main>
     </>
   )
 }
+
+const HOLIDAY_COUNT = () => ADVENTURES.filter((a) => a.holiday).length
 
 export function AdventureDetail({ aid }: { aid: string }) {
   const adv = getAdventure(aid)
@@ -67,7 +126,13 @@ export function AdventureDetail({ aid }: { aid: string }) {
         <h2 className="entity-name">{adv.title}</h2>
         <p className="lead">{adv.tagline}</p>
         <p className="chips">
-          <span className="chip">Levels {adv.levels}</span>
+          {getHoliday(adv.holiday) && (
+            <span className="chip">
+              {getHoliday(adv.holiday)!.emoji} {getHoliday(adv.holiday)!.name}
+            </span>
+          )}
+          {adv.format && <span className="chip">{adv.format}</span>}
+          <span className="chip">{levelText(adv.levels)}</span>
           <span className="chip">{adv.players} players</span>
           <span className="chip">{adv.length}</span>
         </p>

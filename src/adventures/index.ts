@@ -3,9 +3,10 @@ import { itemFields, srdToMonsterFields } from '../srd/convert'
 import type { SrdItem, SrdMonster } from '../srd/srd'
 import { bell } from './bell'
 import { ember } from './ember'
+import { HOLIDAY_ADVENTURES } from './holidays/index'
 import type { AdvChapter, AdvScene, Adventure } from './types'
 
-export const ADVENTURES: Adventure[] = [bell, ember]
+export const ADVENTURES: Adventure[] = [bell, ember, ...HOLIDAY_ADVENTURES]
 
 export function getAdventure(id: string | undefined): Adventure | undefined {
   return ADVENTURES.find((a) => a.id === id)
