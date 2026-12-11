@@ -26,7 +26,7 @@ export type Route =
   | { name: 'scan'; cid: string }
   | { name: 'botSettings' }
 
-export const REF_SECTIONS = ['monsters', 'spells', 'conditions', 'items'] as const
+export const REF_SECTIONS = ['rules', 'ask', 'monsters', 'spells', 'items', 'conditions'] as const
 export type RefSection = (typeof REF_SECTIONS)[number]
 export const GEN_SECTIONS = ['names', 'character', 'monster', 'loot'] as const
 export type GenSection = (typeof GEN_SECTIONS)[number]
@@ -42,7 +42,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'bot') return { name: 'botSettings' }
   if (parts[0] === 'combat') return parts[1] === 'add' ? { name: 'combatAdd' } : { name: 'combat' }
   if (parts[0] === 'ref') {
-    const section = isRef(parts[1]) ? parts[1] : 'monsters'
+    const section = isRef(parts[1]) ? parts[1] : 'rules'
     return parts[2] ? { name: 'refItem', section, id: parts[2] } : { name: 'ref', section }
   }
   if (parts[0] === 'adventures') return parts[1] ? { name: 'adventure', aid: parts[1] } : { name: 'adventures' }

@@ -6,7 +6,7 @@ import {
 import { CHARACTER_CONDITIONS } from '../data/schema'
 import { getState, updateAdventureRun } from '../data/store'
 import type { Coins, Entity, MapToken } from '../data/types'
-import { loadSrd } from '../srd/srd'
+import { loadLibrary, loadSrd } from '../srd/srd'
 import { entityToCombatant, srdToCombatant, srdToMonsterFields } from '../srd/convert'
 import {
   type Combat, type NewCombatant, addCombatants, combatStore, damage, end, heal, ordered, rollInitiative, setTemp, start, step, update,
@@ -254,7 +254,7 @@ async function findMonster(cid: string, name: string): Promise<NewCombatant | nu
   const mine = own.find((e) => e.name.toLowerCase() === name.trim().toLowerCase())
   if (mine) return entityToCombatant(mine, 'average')
   const srd = await loadSrd('monsters')
-  const m = matchName(srd, name) ?? srd.find((x) => x.id === name.trim().toLowerCase().replace(/\s+/g, '-'))
+  const m = matchName(srd, name) ?? srd.find((x) => x.id === name.trim().toLowerCase().replace(/\s+/g, '-')) ?? matchName(await loadLibrary('monsters').catch(() => []), name)
   if (m) return srdToCombatant(m, 'average')
   const close = matchName(own, name)
   return close ? entityToCombatant(close, 'average') : null
@@ -266,7 +266,7 @@ async function findMonster(cid: string, name: string): Promise<NewCombatant | nu
 async function placeOnMap(cid: string, c: Combat): Promise<string> {
   const m = activeMap(cid)
   if (!m) return ''
-  const srd = await loadSrd('monsters').catch(() => [])
+  const srd = await loadLibrary('monsters').catch(() => [])
   const own = getState().entities
   const speed = (x: { srdId?: string; monster?: { id: string } }) =>
     x.monster ? walkSpeed(own.find((e) => e.id === x.monster!.id)?.fields.speed) : walkSpeed(srd.find((y) => y.id === x.srdId)?.speed)
@@ -431,7 +431,7 @@ async function lookup(input: Record<string, unknown>): Promise<ToolOutcome> {
   const cap = (t: string) => (t.length > 6000 ? `${t.slice(0, 6000)}…` : t)
   switch (input.kind) {
     case 'monster': {
-      const m = matchName(await loadSrd('monsters'), name)
+      const m = matchName(await loadSrd('monsters'), name) ?? matchName(await loadLibrary('monsters'), name)
       if (!m) return fail(`No SRD monster called "${name}".`)
       const f = srdToMonsterFields(m)
       const lines = [`${m.name}: ${m.size} ${m.type}, AC ${m.ac}, HP ${m.hp} (${m.hd}), Speed ${m.speed}, CR ${f.cr}`, `STR ${m.ab.join(' / ')} (STR DEX CON INT WIS CHA)`]
@@ -439,7 +439,7 @@ async function lookup(input: Record<string, unknown>): Promise<ToolOutcome> {
       return { content: cap(lines.join('\n')) }
     }
     case 'spell': {
-      const sp = matchName(await loadSrd('spells'), name)
+      const sp = matchName(await loadSrd('spells'), name) ?? matchName(await loadLibrary('spells'), name)
       if (!sp) return fail(`No SRD spell called "${name}".`)
       return { content: cap(`${sp.name} (level ${sp.level} ${sp.school}). Casting time ${sp.time}; range ${sp.range}; components ${sp.comp}; duration ${sp.dur}.\n${sp.desc}${sp.higher ? `\n${sp.higher}` : ''}`) }
     }
@@ -448,7 +448,7 @@ async function lookup(input: Record<string, unknown>): Promise<ToolOutcome> {
       return k ? { content: cap(`${k.name}: ${k.desc}`) } : fail(`No condition called "${name}".`)
     }
     case 'magic_item': {
-      const it = matchName(await loadSrd('items'), name)
+      const it = matchName(await loadSrd('items'), name) ?? matchName(await loadLibrary('items'), name)
       return it ? { content: cap(`${it.name} (${it.kind}, ${it.rarity}${it.attune ? ', requires attunement' : ''}): ${it.desc}`) } : fail(`No SRD magic item called "${name}".`)
     }
     default:

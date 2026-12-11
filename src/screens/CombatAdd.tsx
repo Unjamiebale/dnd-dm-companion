@@ -4,7 +4,7 @@ import { useStore } from '../data/store'
 import type { Entity, MonsterGroup } from '../data/types'
 import { href } from '../router'
 import { type HpMode, entityToCombatant, srdToCombatant } from '../srd/convert'
-import { type SrdMonster, crLabel, useSrd } from '../srd/srd'
+import { type SrdMonster, crLabel, useLibrary } from '../srd/srd'
 import { addToCombat } from '../tools/combatActions'
 import { type NewCombatant, combatStore } from '../tools/combat'
 import { summary } from '../data/character'
@@ -144,7 +144,7 @@ function PartyPicker({ onAdded }: { onAdded: (msg: string) => void }) {
 }
 
 function SrdPicker({ onAdded }: { onAdded: (msg: string) => void }) {
-  const { data, error } = useSrd('monsters')
+  const { data, error } = useLibrary('monsters')
   const [query, setQuery] = useState('')
   const [chosen, setChosen] = useState<SrdMonster | null>(null)
   const [count, setCount] = useState(1)
@@ -155,7 +155,7 @@ function SrdPicker({ onAdded }: { onAdded: (msg: string) => void }) {
     return q && data ? data.filter((m) => m.name.toLowerCase().includes(q)).slice(0, 40) : []
   }, [data, query])
 
-  if (error) return <p className="notice error">Couldn't load SRD monsters: {error}</p>
+  if (error) return <p className="notice error">Couldn't load the monsters: {error}</p>
   if (!data) return <p className="muted">Loading monsters…</p>
 
   if (chosen) {
@@ -163,7 +163,7 @@ function SrdPicker({ onAdded }: { onAdded: (msg: string) => void }) {
       <div className="card">
         <h2>{chosen.name}</h2>
         <p className="muted">
-          CR {crLabel(chosen.cr)} · AC {chosen.ac} · HP {chosen.hp} ({chosen.hd})
+          CR {crLabel(chosen.cr)} · AC {chosen.ac} · HP {chosen.hp}{chosen.hd && ` (${chosen.hd})`}
         </p>
         <div className="field">
           <label className="field-label" htmlFor="srd-count">

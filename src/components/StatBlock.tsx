@@ -86,11 +86,16 @@ export function StatBlock({ m }: { m: SrdMonster }) {
           </button>
         </div>
         <div>
-          <strong>HP</strong> {m.hp} (
-          <button type="button" className="rollable" onClick={() => rollFromText(m.hd, `${who}: hit points`)}>
-            {m.hd}
-          </button>
-          )
+          <strong>HP</strong> {m.hp}
+          {m.hd && (
+            <>
+              {' ('}
+              <button type="button" className="rollable" onClick={() => rollFromText(m.hd, `${who}: hit points`)}>
+                {m.hd}
+              </button>
+              )
+            </>
+          )}
         </div>
         <div>
           <strong>Speed</strong> {m.speed}

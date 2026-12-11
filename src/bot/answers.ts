@@ -5,13 +5,14 @@ import {
 } from '../data/character'
 import { getState } from '../data/store'
 import type { Entity } from '../data/types'
-import { type SrdCondition, type SrdItem, type SrdMonster, type SrdSpell, crLabel, loadSrd } from '../srd/srd'
+import { type SrdCondition, type SrdItem, type SrdMonster, type SrdSpell, crLabel, loadLibrary, loadSrd } from '../srd/srd'
 import { combatStore, ordered } from '../tools/combat'
 import { NAME_STYLES, type NameStyle, makeName, placeName, tavernName } from '../tools/names'
 import type { Rng } from '../tools/rng'
 import { matchName, party } from './context'
 import { ACTIONS, GREETINGS, MEANING_NOUNS, MEANING_VERBS, ORACLE, SHOP, THANKS } from './offlineTables'
 import { RULES } from './rulesGuide'
+import { excerpt, searchRules } from './rulesSearch'
 import { newId } from './store'
 import type { ScriptAction, ToolCall } from './types'
 
@@ -60,6 +61,11 @@ const ASKS_RULES = /^ (how|what|whats|when|why|explain|rules?|tell me (about|how
 /** Asking to look something up. */
 const ASKS_LOOKUP = /^ (what|whats|who|whos|tell me|describe|look up|lookup|info|stats|show me)\b| what (does|is|are) | how (strong|tough|dangerous|many hit points|much hp|much damage) | (stats|stat block|hp|ac|cr|armou?r class|hit points|challenge|range|level|damage) (of|for) /
 
+/** Questions about how the game works ("how does…", "can I…", "what happens…"). */
+const RULESY = / (work|works|rule|rules|allowed|legal|can i|can we|can you|can a|can an|what happens|do i need|how do i|how do you|how does|how many|how much|how long|how far|explain|mean|means|difference between) /
+/** How good a rules passage must be to quote it (see rulesSearch's scores). */
+const RULE_MATCH = 12
+
 // ---------- the SRD ----------
 
 type Found = (
@@ -72,6 +78,9 @@ type Found = (
   sure: boolean
 }
 
+/** Words that don't change what a look-up question is about. */
+const FILLER = new Set('what whats does are the how work works tell about mean means describe look lookup info show explain please can you give stats for and with have has its'.split(' '))
+
 const HINTS: Record<Found['kind'], RegExp> = {
   spell: / (spell|spells|cast|casting|cantrip|ritual) /,
   item: / (item|magic item|wear|wield|attune|attunement|potion|ring|wand|staff|cloak|boots|sword) /,
@@ -80,13 +89,19 @@ const HINTS: Record<Found['kind'], RegExp> = {
 }
 
 /** The SRD entry the message names, if any: the longest name wins; hint words break ties. */
-async function findInSrd(t: string): Promise<Found | undefined> {
+async function findInSrd(t: string, library = true): Promise<Found | undefined> {
+  // The core rules first; the extra library only if they have nothing.
+  return (await findIn(t, false)) ?? (library ? findIn(t, true) : undefined)
+}
+
+async function findIn(t: string, library: boolean): Promise<Found | undefined> {
   const n = norm(t)
+  const load = library ? loadLibrary : loadSrd
   const [conds, spells, monsters, items] = await Promise.all([
-    loadSrd('conditions').catch(() => []),
-    loadSrd('spells').catch(() => []),
-    loadSrd('monsters').catch(() => []),
-    loadSrd('items').catch(() => []),
+    library ? [] : loadSrd('conditions').catch(() => []),
+    load('spells').catch(() => []),
+    load('monsters').catch(() => []),
+    load('items').catch(() => []),
   ])
   const hits: { f: Found; len: number; rank: number }[] = []
   const add = (f: Omit<Found, 'sure'>, name: string, order: number) => {
@@ -95,7 +110,9 @@ async function findInSrd(t: string): Promise<Found | undefined> {
     const key = [full, full.replace(/^ (\w{4,})s /, ' $1 ')].find((k) => named(n, k))
     if (!key || key.trim().length < 3) return
     const hinted = HINTS[f.kind].test(n)
-    const sure = hinted || f.kind === 'condition' || key.trim().includes(' ')
+    // A one-word name ("Shield", "Weapon") is only sure when it's all the question asks about.
+    const rest = n.replace(key, ' ').split(' ').filter((w) => w.length > 2 && !FILLER.has(w))
+    const sure = hinted || f.kind === 'condition' || key.trim().includes(' ') || rest.length === 0
     hits.push({ f: { ...f, sure } as Found, len: key.length, rank: (hinted ? 10 : 0) - order })
   }
   for (const x of conds) add({ kind: 'condition', x }, x.name, 0)
@@ -246,9 +263,9 @@ function recapText(cid: string): string | undefined {
 
 function combatAnswer(n: string): string | undefined {
   const c = combatStore.get()
-  const asksFight = / (whose turn|who s turn|turn is it|initiative order|turn order|round|fight|combat|enemies|monsters|foes|left|remaining|still standing) /.test(n)
+  const asksFight = / (whose turn|who s turn|turn is it|initiative order|turn order|what round|which round|round is it|fight|combat|enemies|monsters|foes|left|remaining|still standing) /.test(n) && !/ (can|could|may) (i|we|you|a|an) /.test(n)
   if (!asksFight) return undefined
-  if (!c.combatants.length) return / (whose turn|turn is it|initiative order|turn order|round) /.test(n) ? 'There’s no fight going on.' : undefined
+  if (!c.combatants.length) return / (whose turn|turn is it|initiative order|turn order|what round|which round|round is it) /.test(n) ? 'There’s no fight going on.' : undefined
   const order = ordered(c)
   const active = order.find((x) => x.id === c.activeId)
   const foes = order.filter((x) => !x.player)
@@ -354,8 +371,8 @@ export async function answer(ctx: AskCtx, raw: string): Promise<Answer | undefin
     const rule = ASKS_RULES.test(n) || ASKS_LOOKUP.test(n) ? RULES.find((r) => r.re.test(n)) : undefined
     const found = ASKS_LOOKUP.test(n) || ASKS_RULES.test(n) ? await findInSrd(t) : undefined
     // A one-word monster ("guards", "wolf") only counts in a clear look-up: "how many guards are there?" is a story question.
-    const unsureMonster = found?.kind === 'monster' && !found.sure && (!ASKS_LOOKUP.test(n) || / (who|whos|how many) /.test(n))
-    const srdOk = found && (found.sure || !rule) && !unsureMonster
+    const unsureMonster = found?.kind === 'monster' && (!ASKS_LOOKUP.test(n) && !found.sure ? true : / (who|whos|how many) /.test(n) && !HINTS.monster.test(n))
+    const srdOk = found && found.sure && !unsureMonster
     if (found && srdOk) {
       switch (found.kind) {
         case 'condition':
@@ -375,6 +392,13 @@ export async function answer(ctx: AskCtx, raw: string): Promise<Answer | undefin
     }
     const price = priceAnswer(n)
     if (price) return { text: price }
+    // Anything else that sounds like a rules question: quote the rulebook.
+    if (RULESY.test(n) && !/ (here|this|that|there|in the|behind|inside|under the) /.test(n)) {
+      const [top] = await searchRules(t, 1).catch(() => [])
+      if (top && top.score >= RULE_MATCH) {
+        return { text: `📖 From the rules, **${top.section.t}**${top.sub ? ` › ${top.sub}` : ''}:\n${excerpt(top.text, 550)}\n_(The full page is in Reference › Rules.)_` }
+      }
+    }
     if (/^ (what|whats) (is|are)? ?(a|an) \w+ $|^ (what|whats) (is|are) (a|an) [a-z ]+ $|^ (tell me about|describe|look up|lookup) /.test(n) && !/ (here|this|that|there|it|in|behind|inside|under) /.test(n)) {
       return { text: `I can’t find that in my rulebook (the free SRD 5.2). Check the spelling, or look in the Reference tab. If it’s part of your story, decide together what it is!` }
     }
@@ -438,4 +462,28 @@ export async function namedFoes(raw: string): Promise<{ name: string; count: num
   const plural = !n.includes(hit.key)
   const count = Number(before) || numbers[before] || (plural ? 3 : 1)
   return [{ name: hit.m.name, count: Math.min(count, 12) }]
+}
+
+/** A spell, monster, magic item or condition the question names, for the rules bot. */
+export async function lookupEntry(raw: string): Promise<{ section: 'monsters' | 'spells' | 'items' | 'conditions'; id: string; name: string; text: string } | undefined> {
+  const found = await findInSrd(raw)
+  // A one-word name only counts when it's what the question is about ("what is a wolf?").
+  if (!found?.sure) return undefined
+  switch (found.kind) {
+    case 'condition':
+      return { section: 'conditions', id: found.x.id, name: found.x.name, text: found.x.desc }
+    case 'spell':
+      return { section: 'spells', id: found.x.id, name: found.x.name, text: spellText(found.x) }
+    case 'monster':
+      return { section: 'monsters', id: found.x.id, name: found.x.name, text: monsterText(found.x, raw) }
+    case 'item':
+      return { section: 'items', id: found.x.id, name: found.x.name, text: itemText(found.x) }
+  }
+}
+
+/** The app's own short summary of a rule, if the question matches one. */
+export function quickRule(raw: string): { title: string; text: string } | undefined {
+  const n = norm(raw)
+  const r = RULES.find((x) => x.re.test(n))
+  return r && { title: r.title, text: r.text }
 }

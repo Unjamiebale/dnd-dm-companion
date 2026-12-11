@@ -1,6 +1,8 @@
 import { TopBar } from '../components/TopBar'
+import { useLibraryIndex } from '../srd/srd'
 
 export function Credits() {
+  const index = useLibraryIndex().data
   return (
     <>
       <TopBar back={{ name: 'home' }} title="Credits" />
@@ -27,6 +29,63 @@ export function Credits() {
           shown as one stat block. The monsters marked “2014 rules” come from SRD 5.1. DM Companion is not affiliated with or endorsed by
           Wizards of the Coast.
         </p>
+
+        <h2>The full rules (SRD 5.2.1)</h2>
+        <p>
+          The Rules section includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC,
+          available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>, licensed under the Creative Commons
+          Attribution 4.0 International License (<a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>).
+          The text came from the community Markdown conversion at{' '}
+          <a href="https://github.com/downfallx/dnd-5e-srd-markdown">github.com/downfallx/dnd-5e-srd-markdown</a> (also CC-BY-4.0); it was split into
+          pages, and its tables reformatted, for this app.
+        </p>
+
+        <h2>The extra library</h2>
+        <p>
+          The extra monsters, spells, magic items, feats, species and backgrounds marked with a source other than the SRD come from{' '}
+          <a href="https://open5e.com">Open5e</a>, which collects openly licensed fifth edition material. They were converted to the app’s
+          format. They are not official Dungeons &amp; Dragons content, and their publishers do not endorse this app. Each entry names its
+          source; the sources are:
+        </p>
+        {!index ? (
+          <p className="muted">Loading the list of sources…</p>
+        ) : (
+          <ul className="credit-sources">
+            {index.sources.map((s) => (
+              <li key={s.key}>
+                <strong>{s.name}</strong>
+                {s.publisher && ` (${s.publisher})`}
+                {s.author && `, by ${s.author}`}. Licence: {s.licenses.join(' and ')}.
+                {s.link && (
+                  <>
+                    {' '}
+                    <a href={s.link}>{s.link}</a>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="muted">
+          Material under the Creative Commons Attribution 4.0 licence is used under{' '}
+          <a href="https://creativecommons.org/licenses/by/4.0/legalcode">its terms</a>. Material under the Open Game License is Open Game
+          Content: all of the library text from those sources is Open Game Content as defined in section 1(d) of the License below, and no
+          Product Identity is used.
+        </p>
+        {index && (
+          <>
+            <h3>Open Game License</h3>
+            <pre className="license">
+              {index.ogl.replace(/\n?END OF LICENSE\s*$/, '')}
+              {'\n'}
+              {index.sources
+                .filter((s) => s.copyright)
+                .map((s) => s.copyright!)
+                .join('\n')}
+              {'\nEND OF LICENSE'}
+            </pre>
+          </>
+        )}
 
         <h2>Data files</h2>
         <p>

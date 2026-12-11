@@ -1,7 +1,7 @@
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { saveEntity } from '../data/store'
 import type { Entity, MapGrid, MapToken } from '../data/types'
-import { useSrd } from '../srd/srd'
+import { useLibrary } from '../srd/srd'
 import { combatStore, hpState } from '../tools/combat'
 import {
   MAX_SIZE,
@@ -46,7 +46,7 @@ export function MapBoard({ entity, entities }: { entity: Entity; entities: Entit
   const [color, setColor] = useState(COLORS[4])
   const { cell } = view.use()
   const combat = combatStore.use()
-  const monsters = useSrd('monsters')
+  const monsters = useLibrary('monsters')
   const svg = useRef<SVGSVGElement>(null)
   const painting = useRef(false)
 

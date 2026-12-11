@@ -863,3 +863,27 @@ p.chips .chip { padding: 4px 12px; }
 .coming-up .list { margin: 0; }
 .holiday summary .muted { font-size: 0.8rem; }
 .holiday .list { margin: 8px 0 0; }
+
+/* ---------- rules pages and the rules bot ---------- */
+.segmented.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+.rules-h { margin: 16px 0 6px; color: var(--gold); font-size: 1.02rem; }
+h4.rules-h { font-size: 0.95rem; }
+.rules-list { margin: 6px 0 10px; padding-left: 22px; }
+.rules-list li { margin: 4px 0; line-height: 1.45; }
+.table-wrap { overflow-x: auto; margin: 8px 0 12px; -webkit-overflow-scrolling: touch; }
+.rules-table { border-collapse: collapse; font-size: 0.85rem; min-width: 100%; }
+.rules-table th, .rules-table td { padding: 5px 7px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rules-table th { background: var(--panel-2); color: var(--gold); }
+.crumbs { margin: -4px 0 10px; font-size: 0.85rem; color: var(--muted); }
+.source-note { margin-top: 14px; font-size: 0.8rem; color: var(--muted); }
+.page-nav { display: flex; justify-content: space-between; gap: 8px; margin: 16px 0 8px; }
+.page-nav a { flex: 1; font-size: 0.85rem; }
+.page-nav a:last-child { text-align: right; }
+.ask-form { display: flex; gap: 6px; margin-bottom: 10px; }
+.ask-form input { flex: 1; min-width: 0; }
+.ask-examples { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.ask-answer { margin-bottom: 14px; }
+.ask-answer .q { margin: 0 0 6px; font-weight: 600; color: var(--gold); }
+.ask-answer .also { margin: 8px 0 0; font-size: 0.85rem; }
+.ask-answer .also a { display: block; padding: 4px 0; }
+.credit-sources { padding-left: 18px; font-size: 0.85rem; } .credit-sources li { margin: 6px 0; }

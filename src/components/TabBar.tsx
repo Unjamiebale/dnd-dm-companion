@@ -4,7 +4,7 @@ const TABS: { tab: Tab; label: string; icon: string; root: Route }[] = [
   { tab: 'campaigns', label: 'Campaigns', icon: '📖', root: { name: 'home' } },
   { tab: 'dice', label: 'Dice', icon: '🎲', root: { name: 'dice' } },
   { tab: 'combat', label: 'Combat', icon: '⚔️', root: { name: 'combat' } },
-  { tab: 'ref', label: 'Reference', icon: '📚', root: { name: 'ref', section: 'monsters' } },
+  { tab: 'ref', label: 'Reference', icon: '📚', root: { name: 'ref', section: 'rules' } },
   { tab: 'gen', label: 'Generate', icon: '✨', root: { name: 'gen', section: 'names' } },
 ]
 

@@ -1,13 +1,14 @@
 import { useState } from 'react'
+import { RulesDoc } from '../components/RulesDoc'
 import { RulesText } from '../components/RulesText'
 import { SaveToCampaign } from '../components/SaveToCampaign'
 import { StatBlock } from '../components/StatBlock'
 import { TopBar } from '../components/TopBar'
 import { setDraft } from '../data/draft'
 import { saveEntity } from '../data/store'
-import { type RefSection, navigate } from '../router'
+import { type RefSection, href, navigate } from '../router'
 import { type HpMode, itemFields, srdToCombatant, srdToMonsterFields } from '../srd/convert'
-import { SECTION_LABELS, findSrd, type SrdItem, type SrdMonster, type SrdSpell, spellLevelLabel, useSrd } from '../srd/srd'
+import { SECTION_LABELS, findSrd, type SrdItem, type SrdMonster, type SrdSpell, sourceName, spellLevelLabel, useLibrary, useLibraryIndex, useRules, useSrd } from '../srd/srd'
 import { addToCombat } from '../tools/combatActions'
 
 export function MonsterActions({ m }: { m: SrdMonster }) {
@@ -64,11 +65,11 @@ function SpellCard({ s }: { s: SrdSpell }) {
         <dt>Classes</dt>
         <dd>{s.classes.join(', ')}</dd>
       </dl>
-      <RulesText text={s.desc} label={s.name} />
+      <RulesDoc text={s.desc} label={s.name} />
       {s.higher && (
         <>
           <h3>Using a higher-level spell slot</h3>
-          <RulesText text={s.higher} label={s.name} />
+          <RulesDoc text={s.higher} label={s.name} />
         </>
       )}
     </article>
@@ -83,7 +84,7 @@ function ItemCard({ i }: { i: SrdItem }) {
         {i.kind}, {i.rarity.toLowerCase()}
         {i.attune && ' (requires attunement)'}
       </p>
-      <RulesText text={i.desc} label={i.name} />
+      <RulesDoc text={i.desc} label={i.name} />
       <section className="card tools-card">
         <SaveToCampaign
           label="Save item"
@@ -99,35 +100,69 @@ function ItemCard({ i }: { i: SrdItem }) {
 }
 
 
-export function RefDetail({ section, id }: { section: RefSection; id: string }) {
-  const kind = section === 'items' ? 'items' : section
-  const { data, error } = useSrd(kind)
-  const entry = data && findSrd<(typeof data)[number]>(data, id)
-  const back = { name: 'ref' as const, section }
+function RulesPage({ id }: { id: string }) {
+  const { data, error } = useRules()
+  const index = useLibraryIndex().data
+  if (error) return <p className="notice error">Couldn't load the rules: {error}</p>
+  if (!data) return <p className="muted">Loading…</p>
+  const at = data.sections.findIndex((s) => s.id === id)
+  const page = data.sections[at]
+  if (!page) return <p className="empty">Not found.</p>
+  const chapter = data.chapters.find((c) => c.id === page.ch)
+  const prev = data.sections[at - 1]?.ch === page.ch ? data.sections[at - 1] : undefined
+  const next = data.sections[at + 1]?.ch === page.ch ? data.sections[at + 1] : undefined
+  return (
+    <>
+      <h2 className="entity-name">{page.t}</h2>
+      <p className="crumbs">{[chapter?.title, page.p].filter(Boolean).join(' › ')}</p>
+      <RulesDoc text={page.x} label={page.t} />
+      <nav className="page-nav" aria-label="More in this chapter">
+        {prev ? <a href={href({ name: 'refItem', section: 'rules', id: prev.id })}>‹ {prev.t}</a> : <span />}
+        {next ? <a href={href({ name: 'refItem', section: 'rules', id: next.id })}>{next.t} ›</a> : <span />}
+      </nav>
+      <p className="source-note">Source: {page.src ? sourceName(page.src, index) : 'System Reference Document 5.2.1'}</p>
+    </>
+  )
+}
 
+export function RefDetail({ section, id }: { section: RefSection; id: string }) {
+  const back = { name: 'ref' as const, section }
   return (
     <>
       <TopBar back={back} title={SECTION_LABELS[section]} />
-      <main className="page">
-        {error && <p className="notice error">Couldn't load the reference: {error}</p>}
-        {!data && !error && <p className="muted">Loading…</p>}
-        {data && !entry && <p className="empty">Not found.</p>}
-        {entry && (
-          <>
-            <h2 className="entity-name">{entry.name}</h2>
-            {section === 'monsters' && (
-              <>
-                <StatBlock m={entry as SrdMonster} />
-                <MonsterActions m={entry as SrdMonster} />
-              </>
-            )}
-            {section === 'spells' && <SpellCard s={entry as SrdSpell} />}
-            {section === 'conditions' && <RulesText text={(entry as { desc: string }).desc} />}
-            {section === 'items' && <ItemCard i={entry as SrdItem} />}
-            <p className="hint">Tap any dice or bonus to roll it.</p>
-          </>
-        )}
-      </main>
+      <main className="page">{section === 'rules' ? <RulesPage id={id} /> : section === 'ask' ? null : <EntryPage section={section} id={id} />}</main>
+    </>
+  )
+}
+
+function EntryPage({ section, id }: { section: 'monsters' | 'spells' | 'items' | 'conditions'; id: string }) {
+  const lib = useLibrary(section === 'conditions' ? null : section)
+  const conds = useSrd(section === 'conditions' ? 'conditions' : null)
+  const index = useLibraryIndex().data
+  const { data, error } = section === 'conditions' ? conds : lib
+  const entry = data && findSrd<(typeof data)[number]>(data, id)
+  const src = entry && 'src' in entry ? entry.src : undefined
+  return (
+    <>
+      {error && <p className="notice error">Couldn't load the reference: {error}</p>}
+      {!data && !error && <p className="muted">Loading…</p>}
+      {data && !entry && <p className="empty">Not found.</p>}
+      {entry && (
+        <>
+          <h2 className="entity-name">{entry.name}</h2>
+          {section === 'monsters' && (
+            <>
+              <StatBlock m={entry as SrdMonster} />
+              <MonsterActions m={entry as SrdMonster} />
+            </>
+          )}
+          {section === 'spells' && <SpellCard s={entry as SrdSpell} />}
+          {section === 'conditions' && <RulesText text={(entry as { desc: string }).desc} />}
+          {section === 'items' && <ItemCard i={entry as SrdItem} />}
+          <p className="hint">Tap any dice or bonus to roll it.</p>
+          {section !== 'conditions' && <p className="source-note">Source: {src ? sourceName(src, index) : 'System Reference Document 5.2'}</p>}
+        </>
+      )}
     </>
   )
 }
