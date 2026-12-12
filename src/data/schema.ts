@@ -215,7 +215,7 @@ export const KIND_DEFS: Record<Kind, KindDef> = {
     icon: '🧭',
     nameLabel: 'Map name',
     fields: [
-      { key: 'width', label: 'Width (squares)', type: 'number', min: 4, hint: '4 to 40; each square is 5 ft.' },
+      { key: 'width', label: 'Width (squares)', type: 'number', min: 4, hint: '4 to 100; each square is 5 ft.' },
       { key: 'height', label: 'Height (squares)', type: 'number', min: 4 },
       { key: 'location', label: 'Location', type: 'ref', to: 'location' },
       { key: 'grid', label: 'Map', type: 'grid' },

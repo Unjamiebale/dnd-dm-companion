@@ -812,6 +812,11 @@ p.chips .chip { padding: 4px 12px; }
   display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px 4px 4px;
   border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 0.85rem;
 }
+.tile-group { flex-basis: 100%; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.map-board > .segmented + .segmented { margin-top: 8px; }
+.note-edit { display: flex; flex-direction: column; gap: 6px; }
+.note-edit .note-label { width: 4.5em; text-align: center; font-weight: 700; }
+.note-edit textarea { width: 100%; }
 .tile-btn.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .swatch { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(0, 0, 0, 0.4); }
 .map-status { min-height: 1.5em; margin: 8px 0 6px; font-size: 0.9rem; }
@@ -821,7 +826,15 @@ p.chips .chip { padding: 4px 12px; }
 }
 .map-svg { display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .map-svg.paint { touch-action: none; }
-.map-svg .sq { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1; }
+.map-svg .gridline { fill: none; stroke: rgba(0, 0, 0, 0.35); stroke-width: 1; }
+.map-svg .fog { fill: rgba(10, 8, 14, 0.55); pointer-events: none; }
+.map-svg .fog.players { fill: #050404; }
+.map-svg .note rect { fill: #f3e6c4; stroke: #1a120c; stroke-width: 1; }
+.map-svg .note text { fill: #1a120c; font-weight: 700; font-family: system-ui, sans-serif; }
+.map-svg .note.on rect { fill: var(--gold); stroke: #fff; stroke-width: 2; }
+.map-svg .drag-box { opacity: 0.7; stroke: #fff3c4; stroke-width: 2; stroke-dasharray: 5 3; pointer-events: none; }
+.map-svg .token.secret { opacity: 0.6; }
+.map-svg .token.secret .chip-c { stroke-dasharray: 3 2; }
 .map-svg text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .map-svg .mark { fill: rgba(255, 255, 255, 0.45); }
 .map-svg .reach { fill: rgba(232, 193, 112, 0.28); stroke: rgba(232, 193, 112, 0.5); stroke-width: 1; pointer-events: none; }

@@ -1,7 +1,7 @@
 import { getState, saveEntity } from '../data/store'
 import type { Entity, MapGrid, MapToken } from '../data/types'
 import type { Combat, Combatant } from './combat'
-import { SQUARE_FT, TILES, distanceFt, freeSquare, reach, reviveGrid, sized, tileAt, walkSpeed } from './map'
+import { SQUARE_FT, TILES, distanceFt, freeSquare, reach, reviveGrid, sized, sortedNotes, tileAt, tileDef, walkSpeed } from './map'
 
 /**
  * Battle-map actions that work outside the map screen (for the Bot DM and the combat tracker).
@@ -74,7 +74,8 @@ export function mapSummary(name: string, g: MapGrid, c: Combat): string {
   for (const t of g.tokens) {
     const x = combatantOf(t, c)
     const down = x && x.hp !== null && x.hp <= 0 ? ', down' : ''
-    lines.push(`- ${t.label} at ${pos(t)}, speed ${t.speed} ft, ${Math.max(0, t.speed - usedFt(t, c))} ft of movement left${down}`)
+    const hidden = t.hidden ? ', hidden from the players' : ''
+    lines.push(`- ${t.label} at ${pos(t)}, speed ${t.speed} ft, ${Math.max(0, t.speed - usedFt(t, c))} ft of movement left${down}${hidden}`)
   }
   const friends = g.tokens.filter((t) => t.ref?.kind === 'character' || t.color === PARTY_COLOR)
   const foes = g.tokens.filter((t) => !friends.includes(t))
@@ -103,8 +104,24 @@ export function mapPicture(name: string, g: MapGrid, c: Combat): string {
     rows.push(row)
   }
   const used = new Set(g.tiles)
-  const key = TILES.filter((t) => used.has(t.ch)).map((t) => `${t.ch} ${t.label.toLowerCase()}${t.cost === null ? ' (blocks)' : t.cost === 2 ? ' (difficult)' : ''}`)
-  return [mapSummary(name, g, c), `Map (row number, then one character per column):`, rows.join('\n'), `Tiles: ${key.join(', ')}`, legend.length ? `Tokens: ${legend.join(', ')}` : ''].filter(Boolean).join('\n')
+  const key = TILES.filter((t) => used.has(t.ch)).map((t) => {
+    const how = t.cost === null ? ' (blocks)' : t.cost === 2 ? ' (difficult)' : ''
+    const secret = t.looksLike ? `, secret: players see ${tileDef(t.looksLike).label.toLowerCase()} until they find it` : ''
+    return `${t.ch} ${t.label.toLowerCase()}${how}${secret}`
+  })
+  const notes = sortedNotes(g).map((n) => `- ${n.label} at ${pos(n)}${n.text.trim() ? `: ${n.text.trim().replace(/\s+/g, ' ')}` : ''}`)
+  const fog = g.fog ? g.fog.split('').filter((f) => f === '1').length : 0
+  return [
+    mapSummary(name, g, c),
+    `Map (row number, then one character per column):`,
+    rows.join('\n'),
+    `Tiles: ${key.join(', ')}`,
+    legend.length ? `Tokens: ${legend.join(', ')}` : '',
+    notes.length ? `Keyed areas and DM notes (for you only; don't read them out word for word or give away secrets):\n${notes.join('\n')}` : '',
+    fog ? `${fog} of ${g.w * g.h} squares are still under fog of war (the players haven't seen them).` : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 export interface MoveResult {

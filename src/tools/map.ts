@@ -3,6 +3,9 @@ import { type Rng, secureRng } from './rng'
 
 /** Battle map rules: 5-foot squares, diagonals cost the same as straight moves (SRD 5.2). */
 
+export type TileGroup = 'Basics' | 'Doors' | 'Features' | 'Terrain' | 'Traps & magic'
+export const TILE_GROUPS: TileGroup[] = ['Basics', 'Doors', 'Features', 'Terrain', 'Traps & magic']
+
 export interface TileDef {
   ch: string
   label: string
@@ -11,25 +14,49 @@ export interface TileDef {
   cost: 1 | 2 | null
   /** Optional symbol drawn on the tile. */
   mark?: string
+  group: TileGroup
+  /** A secret: the tile the players see until they find it. */
+  looksLike?: string
 }
 
 export const TILES: TileDef[] = [
-  { ch: '.', label: 'Floor', color: '#8a7354', cost: 1 },
-  { ch: '#', label: 'Wall', color: '#1c140e', cost: null },
-  { ch: '+', label: 'Door', color: '#a8692e', cost: 1, mark: '▯' },
-  { ch: ':', label: 'Rubble', color: '#6e6256', cost: 2, mark: '∴' },
-  { ch: '~', label: 'Water', color: '#3f6f8f', cost: 2, mark: '≈' },
-  { ch: 'T', label: 'Trees', color: '#4c6b3a', cost: 2, mark: '♣' },
-  { ch: '^', label: 'Hazard', color: '#9b3d2c', cost: 1, mark: '!' },
-  { ch: 'O', label: 'Pit', color: '#050302', cost: null, mark: '○' },
-  { ch: ',', label: 'Grass', color: '#6f7d44', cost: 1 },
+  { ch: '.', label: 'Floor', color: '#8a7354', cost: 1, group: 'Basics' },
+  { ch: '#', label: 'Wall', color: '#1c140e', cost: null, group: 'Basics' },
+  { ch: ':', label: 'Rubble', color: '#6e6256', cost: 2, mark: '∴', group: 'Basics' },
+  { ch: '<', label: 'Stairs up', color: '#a08a6a', cost: 1, mark: '▲', group: 'Basics' },
+  { ch: '>', label: 'Stairs down', color: '#66543c', cost: 1, mark: '▼', group: 'Basics' },
+  { ch: 'W', label: 'Crawlway', color: '#5c4a36', cost: 2, mark: '⋯', group: 'Basics' },
+  { ch: '+', label: 'Door', color: '#a8692e', cost: 1, mark: '▯', group: 'Doors' },
+  { ch: 'K', label: 'Locked door', color: '#7a4a22', cost: null, mark: '▮', group: 'Doors' },
+  { ch: 'S', label: 'Secret door', color: '#3b2a1c', cost: 1, mark: 'S', group: 'Doors', looksLike: '#' },
+  { ch: 'F', label: 'False door', color: '#5e3d22', cost: null, mark: '⊠', group: 'Doors', looksLike: '+' },
+  { ch: 'P', label: 'Portcullis', color: '#4a4a52', cost: null, mark: '‖', group: 'Doors' },
+  { ch: '?', label: 'Illusory wall', color: '#33283a', cost: 1, mark: '?', group: 'Doors', looksLike: '#' },
+  { ch: 'I', label: 'Pillar', color: '#5a5048', cost: null, mark: '●', group: 'Features' },
+  { ch: 'A', label: 'Statue', color: '#7d7d86', cost: null, mark: '♜', group: 'Features' },
+  { ch: '=', label: 'Altar', color: '#5d4630', cost: null, mark: '⊓', group: 'Features' },
+  { ch: 'C', label: 'Chest / coffin', color: '#7b5a2e', cost: 2, mark: '▭', group: 'Features' },
+  { ch: 'E', label: 'Lever / button', color: '#8a7354', cost: 1, mark: '⊙', group: 'Features' },
+  { ch: '~', label: 'Water', color: '#3f6f8f', cost: 2, mark: '≈', group: 'Terrain' },
+  { ch: 'T', label: 'Trees', color: '#4c6b3a', cost: 2, mark: '♣', group: 'Terrain' },
+  { ch: ',', label: 'Grass', color: '#6f7d44', cost: 1, group: 'Terrain' },
+  { ch: 'L', label: 'Lava / fire', color: '#c4501f', cost: 2, mark: '♨', group: 'Terrain' },
+  { ch: 'M', label: 'Mist / darkness', color: '#4a4558', cost: 1, mark: '░', group: 'Terrain' },
+  { ch: 'O', label: 'Pit', color: '#050302', cost: null, mark: '○', group: 'Terrain' },
+  { ch: '^', label: 'Hazard', color: '#9b3d2c', cost: 1, mark: '!', group: 'Traps & magic' },
+  { ch: 'X', label: 'Hidden trap', color: '#8f5a3c', cost: 1, mark: '✕', group: 'Traps & magic', looksLike: '.' },
+  { ch: '@', label: 'Portal', color: '#5b3f8c', cost: 1, mark: '◎', group: 'Traps & magic' },
+  { ch: '*', label: 'Magic / glyph', color: '#3f7d6e', cost: 1, mark: '✦', group: 'Traps & magic' },
 ]
 const BY_CH = new Map(TILES.map((t) => [t.ch, t]))
-export const tileAt = (g: MapGrid, x: number, y: number): TileDef => BY_CH.get(g.tiles[y * g.w + x]) ?? TILES[0]
+export const tileDef = (ch: string): TileDef => BY_CH.get(ch) ?? TILES[0]
+export const tileAt = (g: MapGrid, x: number, y: number): TileDef => tileDef(g.tiles[y * g.w + x])
+/** Tiles that sit in a wall line, which the room tool leaves alone. */
+const IN_WALL = new Set(['+', 'K', 'S', 'F', 'P', '?'])
 
 export const SQUARE_FT = 5
 export const MIN_SIZE = 4
-export const MAX_SIZE = 40
+export const MAX_SIZE = 100
 
 const clampSize = (n: unknown, fallback: number) =>
   typeof n === 'number' && Number.isFinite(n) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.trunc(n))) : fallback
@@ -45,11 +72,20 @@ export function sized(g: MapGrid | null | undefined, wIn: unknown, hIn: unknown)
   if (!g) return emptyGrid(w, h)
   if (g.w === w && g.h === h && g.tiles.length === w * h) return g
   let tiles = ''
+  let fog = ''
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) tiles += x < g.w && y < g.h ? (g.tiles[y * g.w + x] ?? '.') : '.'
+    for (let x = 0; x < w; x++) {
+      const inside = x < g.w && y < g.h
+      tiles += inside ? (g.tiles[y * g.w + x] ?? '.') : '.'
+      // New squares start hidden if the map uses fog at all.
+      if (g.fog) fog += inside ? (g.fog[y * g.w + x] ?? '0') : '1'
+    }
   }
-  const tokens = g.tokens.map((t) => ({ ...t, x: Math.min(w - 1, t.x), y: Math.min(h - 1, t.y) }))
-  return { ...g, w, h, tiles, tokens }
+  const inside = <T extends { x: number; y: number }>(t: T) => ({ ...t, x: Math.min(w - 1, t.x), y: Math.min(h - 1, t.y) })
+  const out: MapGrid = { ...g, w, h, tiles, tokens: g.tokens.map(inside) }
+  if (g.notes) out.notes = g.notes.map(inside)
+  if (g.fog) out.fog = fog
+  return out
 }
 
 export function paint(g: MapGrid, x: number, y: number, ch: string): MapGrid {
@@ -58,6 +94,93 @@ export function paint(g: MapGrid, x: number, y: number, ch: string): MapGrid {
   if (g.tiles[i] === ch) return g
   return { ...g, tiles: g.tiles.slice(0, i) + ch + g.tiles.slice(i + 1) }
 }
+
+const box = (a: { x: number; y: number }, b: { x: number; y: number }, g: MapGrid) => ({
+  x0: Math.max(0, Math.min(a.x, b.x)),
+  y0: Math.max(0, Math.min(a.y, b.y)),
+  x1: Math.min(g.w - 1, Math.max(a.x, b.x)),
+  y1: Math.min(g.h - 1, Math.max(a.y, b.y)),
+})
+
+/** Fill a rectangle (corners in either order) with one tile. */
+export function paintRect(g: MapGrid, a: { x: number; y: number }, b: { x: number; y: number }, ch: string): MapGrid {
+  const { x0, y0, x1, y1 } = box(a, b, g)
+  const t = g.tiles.split('')
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) t[y * g.w + x] = ch
+  return { ...g, tiles: t.join('') }
+}
+
+/** A room: walls round the edge of the rectangle and `floor` inside. Doors already in the wall line stay. */
+export function paintRoom(g: MapGrid, a: { x: number; y: number }, b: { x: number; y: number }, floor = '.'): MapGrid {
+  const { x0, y0, x1, y1 } = box(a, b, g)
+  const t = g.tiles.split('')
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = y * g.w + x
+      const edge = x === x0 || y === y0 || x === x1 || y === y1
+      if (!edge) t[i] = floor
+      else if (!IN_WALL.has(t[i])) t[i] = '#'
+    }
+  }
+  return { ...g, tiles: t.join('') }
+}
+
+/** Paint-bucket: every square joined (side by side) to (x, y) with the same tile becomes `ch`. */
+export function floodFill(g: MapGrid, x: number, y: number, ch: string): MapGrid {
+  if (x < 0 || y < 0 || x >= g.w || y >= g.h) return g
+  const from = g.tiles[y * g.w + x]
+  if (from === ch) return g
+  const t = g.tiles.split('')
+  const stack = [y * g.w + x]
+  while (stack.length) {
+    const i = stack.pop()!
+    if (t[i] !== from) continue
+    t[i] = ch
+    const cx = i % g.w
+    if (cx > 0) stack.push(i - 1)
+    if (cx < g.w - 1) stack.push(i + 1)
+    if (i >= g.w) stack.push(i - g.w)
+    if (i < g.w * (g.h - 1)) stack.push(i + g.w)
+  }
+  return { ...g, tiles: t.join('') }
+}
+
+/** The map as the players know it: secret doors look like wall, hidden traps like floor, and so on. */
+export function playerGrid(g: MapGrid): MapGrid {
+  let tiles = ''
+  for (const ch of g.tiles) tiles += BY_CH.get(ch)?.looksLike ?? ch
+  return tiles === g.tiles ? g : { ...g, tiles }
+}
+
+/** Whether the players have not seen this square yet. */
+export const fogged = (g: MapGrid, x: number, y: number) => g.fog?.[y * g.w + x] === '1'
+
+/** Hide (fog) or reveal a rectangle of squares. */
+export function setFog(g: MapGrid, a: { x: number; y: number }, b: { x: number; y: number }, hidden: boolean): MapGrid {
+  const { x0, y0, x1, y1 } = box(a, b, g)
+  const f = (g.fog ?? '0'.repeat(g.w * g.h)).split('')
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f[y * g.w + x] = hidden ? '1' : '0'
+  return { ...g, fog: f.join('') }
+}
+
+/** Fog the whole map, or clear the fog entirely. */
+export const fogAll = (g: MapGrid, hidden: boolean): MapGrid => {
+  if (hidden) return { ...g, fog: '1'.repeat(g.w * g.h) }
+  const { fog: _, ...rest } = g
+  return rest
+}
+
+/** The next free key for a note: one more than the highest number used so far. */
+export function nextNoteLabel(g: MapGrid): string {
+  const nums = (g.notes ?? []).map((n) => Number(n.label)).filter((n) => Number.isInteger(n))
+  return String(nums.length ? Math.max(...nums) + 1 : 1)
+}
+
+export const noteAt = (g: MapGrid, x: number, y: number) => g.notes?.find((n) => n.x === x && n.y === y)
+
+/** Notes in key order: 1, 2, … 10, then letters. */
+export const sortedNotes = (g: MapGrid) =>
+  [...(g.notes ?? [])].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }) || a.y - b.y || a.x - b.x)
 
 export const tokenAt = (g: MapGrid, x: number, y: number) => g.tokens.find((t) => t.x === x && t.y === y)
 
@@ -227,7 +350,10 @@ export function reviveGrid(v: unknown): MapGrid | null {
   const w = clampSize(o.w, 0)
   const h = clampSize(o.h, 0)
   if (!w || !h || typeof o.tiles !== 'string') return null
-  const tiles = (o.tiles.slice(0, w * h) + '.'.repeat(w * h)).slice(0, w * h).replace(/[^.#+:~T^O,]/g, '.')
+  let tiles = ''
+  for (const ch of (o.tiles.slice(0, w * h) + '.'.repeat(w * h)).slice(0, w * h)) tiles += BY_CH.has(ch) ? ch : '.'
+  const clampX = (n: number) => Math.min(w - 1, Math.max(0, Math.trunc(n)))
+  const clampY = (n: number) => Math.min(h - 1, Math.max(0, Math.trunc(n)))
   const tokens: MapToken[] = (Array.isArray(o.tokens) ? o.tokens : [])
     .filter((t): t is Record<string, unknown> => !!t && typeof t === 'object')
     .filter((t) => typeof t.id === 'string' && typeof t.x === 'number' && typeof t.y === 'number')
@@ -235,14 +361,29 @@ export function reviveGrid(v: unknown): MapGrid | null {
       id: t.id as string,
       label: typeof t.label === 'string' ? t.label : '?',
       color: typeof t.color === 'string' && /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#e8c170',
-      x: Math.min(w - 1, Math.max(0, Math.trunc(t.x as number))),
-      y: Math.min(h - 1, Math.max(0, Math.trunc(t.y as number))),
+      x: clampX(t.x as number),
+      y: clampY(t.y as number),
       speed: typeof t.speed === 'number' && t.speed >= 0 ? Math.min(240, t.speed) : 30,
       used: typeof t.used === 'number' && t.used >= 0 ? t.used : 0,
       ...(typeof t.turn === 'string' ? { turn: t.turn } : {}),
       ...(t.ref && typeof t.ref === 'object' && typeof (t.ref as { id?: unknown }).id === 'string'
         ? { ref: { kind: (t.ref as { kind?: unknown }).kind === 'combatant' ? ('combatant' as const) : ('character' as const), id: (t.ref as { id: string }).id } }
         : {}),
+      ...(t.hidden === true ? { hidden: true } : {}),
     }))
-  return { w, h, tiles, tokens }
+  const out: MapGrid = { w, h, tiles, tokens }
+  if (Array.isArray(o.notes)) {
+    out.notes = o.notes
+      .filter((n): n is Record<string, unknown> => !!n && typeof n === 'object')
+      .filter((n) => typeof n.id === 'string' && typeof n.x === 'number' && typeof n.y === 'number')
+      .map((n) => ({
+        id: n.id as string,
+        x: clampX(n.x as number),
+        y: clampY(n.y as number),
+        label: typeof n.label === 'string' ? n.label.slice(0, 4) : '?',
+        text: typeof n.text === 'string' ? n.text : '',
+      }))
+  }
+  if (typeof o.fog === 'string') out.fog = (o.fog.slice(0, w * h) + '0'.repeat(w * h)).slice(0, w * h).replace(/[^01]/g, '0')
+  return out
 }

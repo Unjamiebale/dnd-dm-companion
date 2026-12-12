@@ -74,6 +74,18 @@ export interface MapToken {
   turn?: string
   /** The character or combat-tracker creature this token stands for. */
   ref?: { kind: 'character' | 'combatant'; id: string }
+  /** Only the DM sees it (a lurking monster, an invisible foe); left off the players' view. */
+  hidden?: boolean
+}
+
+/** A keyed area or DM note pinned to a square, like "7: False crypt". */
+export interface MapNote {
+  id: string
+  x: number
+  y: number
+  /** Short label drawn on the map, e.g. "7" or "A". */
+  label: string
+  text: string
 }
 
 /** A battle map: w × h squares of 5 ft, tiles as one character each (see tools/map.ts). */
@@ -82,6 +94,10 @@ export interface MapGrid {
   h: number
   tiles: string
   tokens: MapToken[]
+  /** Keyed areas and DM notes; never shown in the players' view. */
+  notes?: MapNote[]
+  /** Fog of war, one character a square: '1' = not yet seen by the players. Missing = all seen. */
+  fog?: string
 }
 
 export type FieldValue = string | number | boolean | string[] | MonsterGroup[] | Abilities | InventoryItem[] | Coins | MapGrid | null

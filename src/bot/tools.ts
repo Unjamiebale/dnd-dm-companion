@@ -137,7 +137,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'map_status',
     description:
-      'Look at the battle map: every square drawn as a letter (walls, doors, difficult terrain), where each token stands, and movement left. ' +
+      'Look at the battle map: every square drawn as a letter (walls, doors, secret doors, traps, difficult terrain), where each token stands, movement left, and the DM’s keyed areas. ' +
       'Use it before moving monsters around walls or when you need the layout.',
     input_schema: obj({}),
   },
