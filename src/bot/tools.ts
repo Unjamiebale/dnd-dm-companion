@@ -15,6 +15,8 @@ import { type D20Mode, d20Expr } from '../tools/dice'
 import { rollDice } from '../tools/rolls'
 import { characterToCombatant, inCombat, saveCharacter, syncCharacters } from '../tools/party'
 import { finishCombat, lastFight } from '../tools/combatActions'
+import { hitDiceText, shortRestFields, spendHitDie } from '../tools/rest'
+import { isPactMagic } from '../tools/slots'
 import { walkSpeed } from '../tools/map'
 import { activeMap, mapPicture, moveToken, saveMap, withCombatTokens } from '../tools/mapActions'
 import { combatText, matchName, party, sceneText } from './context'
@@ -119,7 +121,16 @@ export const TOOLS: ToolDef[] = [
       ['character', 'coin', 'change'],
     ),
   },
-  { name: 'long_rest', description: 'The whole party finishes a Long Rest: full HP, no temporary HP, one level of Exhaustion removed.', input_schema: obj({}) },
+  { name: 'long_rest', description: 'The whole party finishes a Long Rest: full HP, no temporary HP, one level of Exhaustion removed, spell slots and Hit Dice back.', input_schema: obj({}) },
+  {
+    name: 'short_rest',
+    description:
+      'The party (or one character) finishes a Short Rest. Each spends the Hit Dice you say (ask the players first), rolled automatically to heal; Warlocks get Pact Magic slots back.',
+    input_schema: obj({
+      character: s('Only this character; leave out for the whole party.'),
+      hit_dice: n('Hit Dice each character spends (stops early at full HP). Default 0.'),
+    }),
+  },
   {
     name: 'lookup_rules',
     description: 'Look up an SRD stat block or rules text: a monster, spell, condition or magic item.',
@@ -517,6 +528,29 @@ export async function runTool(cid: string, call: ToolCall): Promise<ToolOutcome>
         const pcs = party(cid)
         for (const e of pcs) await saveCharacter(e, longRestFields(e))
         return info(pcs.length ? `🛏️ Long rest: ${pcs.map((e) => e.name).join(', ')} are fully rested.` : 'No characters to rest.', 'party')
+      }
+      case 'short_rest': {
+        const all = party(cid)
+        const one = typeof input.character === 'string' && input.character.trim() ? matchName(all, input.character) : undefined
+        if (typeof input.character === 'string' && input.character.trim() && !one) return { content: `No character called ${input.character}.`, error: true }
+        const want = Math.max(0, Math.min(20, Math.trunc(Number(input.hit_dice) || 0)))
+        const lines: string[] = []
+        for (const start of one ? [one] : all) {
+          let e = start
+          const rolls: number[] = []
+          for (let i = 0; i < want; i++) {
+            const { hp, max } = hpOf(e)
+            if (hp !== null && max !== null && hp >= max) break
+            const r = spendHitDie(e)
+            if (!r) break
+            rolls.push(r.gained)
+            e = { ...e, fields: r.fields }
+          }
+          await saveCharacter(start, shortRestFields(e))
+          const { hp, max } = hpOf(e)
+          lines.push(`${e.name}${rolls.length ? ` spent ${rolls.length} Hit ${rolls.length === 1 ? 'Die' : 'Dice'} (+${rolls.join(', +')} HP)` : ''}: ${hp ?? '?'}/${max ?? '?'} HP, ${hitDiceText(e) || 'no Hit Dice'}${isPactMagic(e) ? ', Pact Magic slots back' : ''}`)
+        }
+        return info(lines.length ? `☕ Short rest. ${lines.join('. ')}.` : 'No characters to rest.', 'party')
       }
       case 'lookup_rules':
         return await lookup(input)

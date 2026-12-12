@@ -75,6 +75,7 @@ export const KIND_DEFS: Record<Kind, KindDef> = {
       { key: 'hp', label: 'Current hit points', type: 'number', min: 0, hint: 'Leave empty for full' },
       { key: 'tempHp', label: 'Temporary hit points', type: 'number', min: 0 },
       { key: 'hitDice', label: 'Hit dice', type: 'text', hint: 'e.g. 3d10' },
+      { key: 'hitDiceUsed', label: 'Hit dice spent', type: 'number', min: 0, hint: 'Spent on Short Rests; all back after a Long Rest' },
       { key: 'speed', label: 'Speed', type: 'text', hint: 'e.g. 30 ft.' },
       { key: 'initBonus', label: 'Extra initiative bonus', type: 'number', hint: 'On top of Dexterity, e.g. from the Alert feat' },
       { key: 'abilities', label: 'Ability scores', type: 'abilities' },

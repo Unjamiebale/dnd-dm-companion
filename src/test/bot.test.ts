@@ -133,7 +133,7 @@ describe('the conversation sent to the AI', () => {
   it('keeps tools in a fixed order with closed schemas', () => {
     expect(TOOLS.map((t) => t.name)).toEqual([
       'ask_check', 'roll_dice', 'start_combat', 'combat_status', 'next_turn', 'end_combat', 'change_hp', 'set_condition',
-      'change_inventory', 'change_coins', 'long_rest', 'lookup_rules', 'go_to_scene', 'remember', 'map_status', 'move_token',
+      'change_inventory', 'change_coins', 'long_rest', 'short_rest', 'lookup_rules', 'go_to_scene', 'remember', 'map_status', 'move_token',
     ])
     for (const t of TOOLS) expect(t.input_schema.additionalProperties).toBe(false)
   })
@@ -188,6 +188,16 @@ describe('Bot DM tools', () => {
     ])
     expect(out.content).toContain('Ana Swift: 29 on Stealth (d20 20 +9) (natural 20!) – success')
     expect(out.content).toContain('Bo: 3 on Stealth (d20 5 -2) – failure')
+  })
+
+  it('takes a short rest: Hit Dice spent as asked, never past full HP', async () => {
+    const { c, ana } = await campaignWithParty()
+    await store.saveEntity({ ...ana, fields: { ...ana.fields, hp: 10 } })
+    const out = await runTool(c.id, { id: 'r', name: 'short_rest', input: { character: 'Ana', hit_dice: 2 } })
+    expect(out.content).toMatch(/^☕ Short rest\. Ana Swift spent 2 Hit Dice \(\+\d+, \+\d+ HP\): \d+\/33 HP, 3 of 5 Hit Dice left \(d8\)\.$/)
+    const after = store.getState().entities.find((e) => e.id === ana.id)!
+    expect(after.fields.hitDiceUsed).toBe(2)
+    expect((await runTool(c.id, { id: 'r2', name: 'short_rest', input: { character: 'Nobody' } })).error).toBe(true)
   })
 
   it('starts a fight with SRD monsters and the party, and records damage on sheets', async () => {

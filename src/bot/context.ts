@@ -7,6 +7,7 @@ import { getState } from '../data/store'
 import type { AdventureRun, Campaign, Entity, Kind } from '../data/types'
 import { type Combat, combatStore, ordered } from '../tools/combat'
 import { hasSlots, slotMax, slotsUsed } from '../tools/slots'
+import { hitDiceText } from '../tools/rest'
 import { partyOf } from '../tools/party'
 import { activeMap, mapSummary } from '../tools/mapActions'
 
@@ -44,6 +45,7 @@ export function characterLine(e: Entity): string {
     `${e.name} (${summary(e) || `Level ${level(e)}`}${str(e.fields.player) ? `, played by ${str(e.fields.player)}` : ''})`,
     `HP ${hp ?? '?'}/${max ?? '?'}${temp ? ` +${temp} temp` : ''}`,
     `AC ${typeof e.fields.ac === 'number' ? e.fields.ac : '?'}`,
+    hitDiceText(e),
     `initiative ${signed(initiativeBonus(e))}`,
     `passive Perception ${passive(e, 'Perception')}`,
     sc ? `spell save DC ${sc.dc}, spell attack ${signed(sc.attack)}` : '',

@@ -1,3 +1,4 @@
+import { ShortRest } from '../components/ShortRest'
 import { useState } from 'react'
 import { HpBar, HpControls } from '../components/HpControls'
 import { NotFound } from '../components/NotFound'
@@ -48,6 +49,7 @@ export function Party({ cid }: { cid: string }) {
   const { campaign, entities } = useCampaign(cid)
   const fighting = inCombat(combatStore.use())
   const [open, setOpen] = useState<string | null>(null)
+  const [resting, setResting] = useState(false)
   const [check, setCheck] = useState(CHECKS.find((c) => c.label === 'Perception')!.id)
   const [result, setResult] = useState<GroupResult | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -68,7 +70,7 @@ export function Party({ cid }: { cid: string }) {
   const missing = party.filter((e) => !fighting.has(e.id)).length
 
   async function longRest() {
-    if (!confirm('Long rest for the whole party? Everyone gets full HP and spell slots back, and loses one level of Exhaustion.')) return
+    if (!confirm('Long rest for the whole party? Everyone gets full HP, spell slots and Hit Dice back, and loses one level of Exhaustion.')) return
     try {
       for (const e of party) await saveCharacter(e, longRestFields(e))
       setMessage('The party is rested.')
@@ -158,10 +160,25 @@ export function Party({ cid }: { cid: string }) {
               >
                 ⚔️ {missing === 0 ? 'Everyone is in the fight' : `Add ${missing === party.length ? 'the party' : `${missing} more`} to combat`}
               </button>
+              <button type="button" className="btn secondary" aria-expanded={resting} onClick={() => setResting(!resting)}>
+                ☕ Short rest (everyone)
+              </button>
               <button type="button" className="btn secondary" onClick={longRest}>
                 🌙 Long rest (everyone)
               </button>
             </div>
+            {resting && (
+              <section className="card">
+                <h3>☕ Short rest</h3>
+                <ShortRest
+                  ids={party.map((e) => e.id)}
+                  onDone={(m) => {
+                    setResting(false)
+                    setMessage(m)
+                  }}
+                />
+              </section>
+            )}
             {message && <p className="notice ok">{message}</p>}
 
             <section className="card">

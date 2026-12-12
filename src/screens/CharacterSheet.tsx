@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { HpBar, HpControls } from '../components/HpControls'
 import {
   ABILITY_NAMES,
@@ -27,6 +28,8 @@ import { CHARACTER_CONDITIONS } from '../data/schema'
 import { ACTION_TIMES, type Entity } from '../data/types'
 import { RollText } from '../components/RollText'
 import { MagicActions } from '../components/MagicActions'
+import { ShortRest } from '../components/ShortRest'
+import { hitDiceText } from '../tools/rest'
 import { addToCombat } from '../tools/combatActions'
 import { characterToCombatant, inCombat, rollD20, saveCharacter } from '../tools/party'
 import { combatStore } from '../tools/combat'
@@ -140,6 +143,8 @@ export function CharacterSheet({ e }: { e: Entity }) {
   const inv = inventory(e).filter((x) => x.name.trim())
   const purse = coins(e)
   const fighting = inCombat(combatStore.use()).has(e.id)
+  const [resting, setResting] = useState(false)
+  const [restNote, setRestNote] = useState('')
   const set = (fields: Entity['fields']) => saveCharacter(e, { ...e.fields, ...fields }).catch(() => {})
   const keys = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 
@@ -173,16 +178,29 @@ export function CharacterSheet({ e }: { e: Entity }) {
       <section className="card">
         <h3>Hit points</h3>
         <HpBar e={e} />
-        {str(e, 'hitDice') && <p className="hint">Hit dice: {str(e, 'hitDice')}</p>}
+        {hitDiceText(e) && <p className="hint">{hitDiceText(e)}</p>}
         <HpControls e={e} />
         <div className="actions">
-          <button type="button" className="btn secondary small" onClick={() => confirm(`Long rest for ${e.name}? HP back to full, spell slots back, and one level of Exhaustion removed.`) && set(longRestFields(e))}>
+          <button type="button" className="btn secondary small" aria-expanded={resting} onClick={() => setResting(!resting)}>
+            ☕ Short rest
+          </button>
+          <button type="button" className="btn secondary small" onClick={() => confirm(`Long rest for ${e.name}? HP, spell slots and Hit Dice back, and one level of Exhaustion removed.`) && set(longRestFields(e))}>
             🌙 Long rest
           </button>
           <button type="button" className="btn secondary small" disabled={fighting} onClick={() => addToCombat([characterToCombatant(e)])}>
             {fighting ? '⚔️ In the fight' : '⚔️ Add to combat'}
           </button>
         </div>
+        {resting && (
+          <ShortRest
+            ids={[e.id]}
+            onDone={(m) => {
+              setResting(false)
+              setRestNote(m)
+            }}
+          />
+        )}
+        {restNote && !resting && <p className="notice ok">{restNote}</p>}
       </section>
 
       <section className="card">

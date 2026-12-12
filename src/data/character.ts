@@ -130,7 +130,7 @@ export const withTemp = (h: Hp, amount: number): Hp => ({ ...h, temp: Math.max(h
 
 export const hpFields = (h: Hp) => ({ hp: h.hp, tempHp: h.temp })
 
-/** A Long Rest: full HP, temporary HP gone, one level of Exhaustion removed, spell slots back. */
+/** A Long Rest: full HP, temporary HP gone, one level of Exhaustion removed, spell slots and Hit Dice back. */
 export function longRestFields(e: Entity): Entity['fields'] {
   const { max, hp } = hpOf(e)
   return {
@@ -139,6 +139,7 @@ export function longRestFields(e: Entity): Entity['fields'] {
     tempHp: 0,
     exhaustion: Math.max(0, Math.trunc(num(e.fields.exhaustion, 0)) - 1),
     slotsUsed: [],
+    hitDiceUsed: 0,
   }
 }
 
