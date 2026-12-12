@@ -58,7 +58,8 @@ const logKey = (cid: string) => `dmc.bot.log.${cid}`
 const logs = new Map<string, BotLog>()
 const listeners = new Set<() => void>()
 
-function revive(raw: unknown): BotLog | null {
+/** A story log read from storage or a backup file, or null if it isn't one. */
+export function reviveLog(raw: unknown): BotLog | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as BotLog
   if (!Array.isArray(r.entries)) return null
@@ -73,7 +74,7 @@ export function getLog(cid: string): BotLog {
   if (!log) {
     try {
       const raw = localStorage.getItem(logKey(cid))
-      log = (raw && revive(JSON.parse(raw))) || EMPTY_LOG
+      log = (raw && reviveLog(JSON.parse(raw))) || EMPTY_LOG
     } catch {
       log = EMPTY_LOG
     }

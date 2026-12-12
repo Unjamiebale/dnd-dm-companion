@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { TopBar } from '../components/TopBar'
 import { BackupError, type Backup as BackupData, parseBackup } from '../data/backup'
 import { exportBackup, lastBackupAt } from '../data/backupFile'
+import { getLog, setLog } from '../bot/store'
 import { importCampaigns, useStore } from '../data/store'
 import { timeAgo } from '../format'
 import { errorText } from './common'
@@ -15,6 +16,7 @@ export function Backup() {
   const [busy, setBusy] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const last = lastBackupAt()
+  const stories = campaigns.filter((c) => getLog(c.id).entries.length > 0).length
 
   async function onExport() {
     setMessage(null)
@@ -47,6 +49,7 @@ export function Backup() {
     setBusy(true)
     try {
       await importCampaigns(pending.campaigns, pending.entities)
+      for (const [cid, log] of Object.entries(pending.botLogs ?? {})) setLog(cid, log)
       const n = pending.campaigns.length
       setMessage({ kind: 'ok', text: `Restored ${n} campaign${n === 1 ? '' : 's'}.` })
       setPending(null)
@@ -72,7 +75,8 @@ export function Backup() {
           <h2>Save a backup</h2>
           <p className="muted">
             {campaigns.length} campaign{campaigns.length === 1 ? '' : 's'}, {entities.length} entr
-            {entities.length === 1 ? 'y' : 'ies'}. {last ? `Last backup ${timeAgo(last)}.` : 'No backup saved yet.'}
+            {entities.length === 1 ? 'y' : 'ies'}
+            {stories > 0 && `, ${stories} Bot DM stor${stories === 1 ? 'y' : 'ies'}`}. {last ? `Last backup ${timeAgo(last)}.` : 'No backup saved yet.'}
           </p>
           <button className="btn" disabled={busy || campaigns.length === 0} onClick={onExport}>
             💾 Save backup file
@@ -103,6 +107,7 @@ export function Backup() {
                 {pending.campaigns.map((c) => (
                   <li key={c.id}>
                     <strong>{c.name}</strong>
+                    {pending.botLogs?.[c.id] && <span className="muted"> · with its Bot DM story</span>}
                     {existing.has(c.id) && <span className="warn"> — will replace the copy on this phone</span>}
                   </li>
                 ))}

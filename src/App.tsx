@@ -1,6 +1,7 @@
 import { RollToast } from './components/RollView'
 import { TabBar } from './components/TabBar'
 import { useStore } from './data/store'
+import { useOnline } from './tools/offline'
 import { type Route, useRoute } from './router'
 import { AdventureDetail, Adventures } from './screens/Adventures'
 import { Backup } from './screens/Backup'
@@ -82,6 +83,7 @@ function Screen({ route }: { route: Route }) {
 export default function App() {
   const { loaded, error } = useStore()
   const route = useRoute()
+  const online = useOnline()
 
   if (!loaded) return <main className="page loading">Loading…</main>
   if (error) {
@@ -97,10 +99,17 @@ export default function App() {
 
   const tabs = !isForm(route)
   return (
-    <div className={tabs ? 'app with-tabs' : 'app'}>
+    <div className={`app${tabs ? ' with-tabs' : ''}${online ? '' : ' offline'}`}>
       <Screen route={route} />
       <RollToast />
-      {tabs && <TabBar route={route} />}
+      <div className="dock">
+        {!online && (
+          <p className="offline-bar" role="status">
+            📴 Offline: all works except the AI Bot DM
+          </p>
+        )}
+        {tabs && <TabBar route={route} />}
+      </div>
     </div>
   )
 }

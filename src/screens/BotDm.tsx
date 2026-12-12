@@ -9,6 +9,7 @@ import { advance, begin, forgetNote, newChapter, resolveCheck, say, useBusy } fr
 import { awaitingReply, pendingCalls } from '../bot/history'
 import { currentChoices } from '../bot/scripted'
 import { CLAUDE_MODELS, botSettings, clearLog, modeReady, useLog } from '../bot/store'
+import { useOnline } from '../tools/offline'
 import type { BotEntry, Card, ToolCall } from '../bot/types'
 import { href } from '../router'
 import { combatStore } from '../tools/combat'
@@ -22,6 +23,7 @@ export function BotDm({ cid }: { cid: string }) {
   const log = useLog(cid)
   const busy = useBusy(cid)
   const settings = botSettings.use()
+  const online = useOnline()
   combatStore.use() // re-render when the fight changes, for the turn banner
   const [text, setText] = useState('')
   const [who, setWho] = useState('')
@@ -95,6 +97,14 @@ export function BotDm({ cid }: { cid: string }) {
             </button>
           )}
         </p>
+        {!online && settings.mode !== 'scripted' && (
+          <p className="notice error">
+            📴 The phone is offline, so the {MODE_LABEL[settings.mode]} can’t answer.{' '}
+            <button type="button" className="btn small secondary" onClick={() => botSettings.set({ ...settings, mode: 'scripted' })}>
+              Use the offline bot
+            </button>
+          </p>
+        )}
         {notReady && (
           <p className="notice error">
             {notReady} <a href={href({ name: 'botSettings' })}>Open settings</a>

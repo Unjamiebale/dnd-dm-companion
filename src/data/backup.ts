@@ -1,3 +1,5 @@
+import { reviveLog } from '../bot/store'
+import type { BotLog } from '../bot/types'
 import { coinsOf } from './character'
 import { KIND_DEFS } from './schema'
 import { reviveGrid } from '../tools/map'
@@ -12,16 +14,20 @@ export interface Backup {
   exportedAt: string
   campaigns: Campaign[]
   entities: Entity[]
+  /** Each campaign's Bot DM story and memory, by campaign id. Never the Bot DM settings or API key. */
+  botLogs?: Record<string, BotLog>
 }
 
-export function makeBackup(campaigns: Campaign[], entities: Entity[], now = new Date()): Backup {
+export function makeBackup(campaigns: Campaign[], entities: Entity[], now = new Date(), botLogs: Record<string, BotLog> = {}): Backup {
   const ids = new Set(campaigns.map((c) => c.id))
+  const logs = Object.fromEntries(Object.entries(botLogs).filter(([cid, l]) => ids.has(cid) && (l.entries.length > 0 || l.memory.length > 0)))
   return {
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
     campaigns,
     entities: entities.filter((e) => ids.has(e.campaignId)),
+    ...(Object.keys(logs).length ? { botLogs: logs } : {}),
   }
 }
 
@@ -163,6 +169,14 @@ export function parseBackup(json: string): Backup {
     })
   }
 
+  const botLogs: Record<string, BotLog> = {}
+  if (isObj(data.botLogs)) {
+    for (const [cid, raw] of Object.entries(data.botLogs)) {
+      const log = campaignIds.has(cid) ? reviveLog(raw) : null
+      if (log && (log.entries.length || log.memory.length)) botLogs[cid] = log
+    }
+  }
+
   if (campaigns.length === 0) throw new BackupError('This backup has no campaigns in it.')
   return {
     app: BACKUP_APP,
@@ -170,5 +184,6 @@ export function parseBackup(json: string): Backup {
     exportedAt: text(data.exportedAt),
     campaigns,
     entities,
+    ...(Object.keys(botLogs).length ? { botLogs } : {}),
   }
 }

@@ -27,6 +27,19 @@ describe('backup', () => {
     expect(makeBackup([campaign], [goblin, stray]).entities).toEqual([goblin])
   })
 
+  it('keeps each campaign’s Bot DM story, but never the Bot DM settings or key', () => {
+    const story = { entries: [{ t: 'dm', id: 'a', text: 'The bell tolls.' }], memory: ['Marta fears the pond'] } as never
+    const empty = { entries: [], memory: [] }
+    const backup = makeBackup([campaign], [goblin], new Date(), { c1: story, other: story, c2: empty })
+    expect(Object.keys(backup.botLogs ?? {})).toEqual(['c1'])
+    const json = JSON.stringify(backup)
+    expect(json).not.toMatch(/claudeKey|localUrl/)
+    expect(parseBackup(json).botLogs?.c1).toEqual(story)
+    // Older backups have no stories; broken ones are dropped.
+    expect(parseBackup(JSON.stringify(makeBackup([campaign], []))).botLogs).toBeUndefined()
+    expect(parseBackup(JSON.stringify({ ...backup, botLogs: { c1: 'junk' } })).botLogs).toBeUndefined()
+  })
+
   it('names the file by date', () => {
     expect(backupFileName(new Date(2026, 11, 10))).toBe('dm-companion-backup-2026-12-10.json')
   })

@@ -3,6 +3,7 @@ import { useStore } from '../data/store'
 import { lastBackupAt } from '../data/backupFile'
 import { timeAgo } from '../format'
 import { href } from '../router'
+import { useOfflineReady } from '../tools/offline'
 
 const REMIND_AFTER_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -11,6 +12,7 @@ export function Home() {
   const [now] = useState(() => Date.now())
   const sorted = [...campaigns].sort((a, b) => b.updatedAt - a.updatedAt)
   const last = lastBackupAt()
+  const offline = useOfflineReady()
   const newestChange = Math.max(0, ...campaigns.map((c) => c.updatedAt))
   const needsBackup = campaigns.length > 0 && newestChange > (last ?? 0) && now - (last ?? 0) > REMIND_AFTER_MS
 
@@ -87,6 +89,14 @@ export function Home() {
         </span>
         <span className="chev">›</span>
       </a>
+
+      {offline !== 'unsupported' && (
+        <p className="offline-ready muted">
+          {offline === 'ready'
+            ? '✓ Ready to play offline: rules, adventures and your campaigns all work without signal.'
+            : '⏳ Saving the app for offline play… keep it open for a moment.'}
+        </p>
+      )}
 
       <p className="version">
         v{__APP_VERSION__} · <a href={href({ name: 'credits' })}>Credits &amp; licences</a>

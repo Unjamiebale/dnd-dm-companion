@@ -22,4 +22,8 @@ Safari → Share → "Add to Home Screen". Runs on one phone at the table, works
 - [x] **Stage 5 – Bot DM:** scripted offline mode + Claude AI mode + local network AI mode (switchable), wired into dice/combat/characters
   - Local AI: connect to a model server on a PC on the home network (e.g. Ollama or LM Studio) by address; no internet or API key needed
   - Note: the app is served over HTTPS, so Safari will block plain `http://` calls to the PC. The local server needs an HTTPS address (e.g. via Tailscale or a local reverse proxy); setup steps (Ollama or LM Studio + `tailscale serve`) are in the app under Bot DM settings
-- [ ] **Stage 6 – Polish:** SE small-screen layout, tavern theme, offline checks, backups
+- [ ] **Stage 6 – Polish:** SE small-screen layout, tavern theme, offline checks, backups — *built, waiting for Ben to check off*
+  - SE layout: every screen checked at 320 and 375 wide (no sideways scrolling; small tap targets enlarged)
+  - Tavern theme: firelight glow, wood planks, brass bars and buttons, parchment read-aloud, all CSS (nothing extra to download)
+  - Offline: "Ready to play offline" on Home, an offline strip, and the Bot DM offers the offline bot when there is no signal
+  - Backups now include each campaign’s Bot DM story and memory (never the API key or settings)

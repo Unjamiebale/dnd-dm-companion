@@ -1,3 +1,4 @@
+import { getLog } from '../bot/store'
 import { backupFileName, makeBackup } from './backup'
 import type { Campaign, Entity } from './types'
 
@@ -14,7 +15,8 @@ export function lastBackupAt(): number | null {
  */
 export async function exportBackup(campaigns: Campaign[], entities: Entity[]): Promise<boolean> {
   const now = new Date()
-  const json = JSON.stringify(makeBackup(campaigns, entities, now), null, 2)
+  const logs = Object.fromEntries(campaigns.map((c) => [c.id, getLog(c.id)]))
+  const json = JSON.stringify(makeBackup(campaigns, entities, now, logs), null, 2)
   const file = new File([json], backupFileName(now), { type: 'application/json' })
 
   if (navigator.canShare?.({ files: [file] })) {
