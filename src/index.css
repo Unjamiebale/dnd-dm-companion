@@ -1038,3 +1038,10 @@ h1, .brand h1, .entity-name { text-shadow: 0 0 18px rgba(232, 160, 80, 0.25); }
 .fight-summary h2 { margin-top: 0; }
 .fight-summary .xp-line { font-size: 1.05rem; }
 .fight-summary .full { width: 100%; margin-top: 10px; }
+.magic-actions { margin-top: 10px; }
+.magic-actions h4 { margin: 10px 0 6px; font-size: 0.9rem; color: var(--gold); font-variant: small-caps; letter-spacing: 0.04em; }
+.magic-actions h4 .muted { font-variant: normal; letter-spacing: 0; font-size: 0.8rem; }
+.magic-actions h5 { margin: 8px 0 4px; font-size: 0.8rem; color: var(--muted); font-weight: normal; }
+.magic-actions .action-name a { color: #d9c2ff; text-decoration: none; }
+.conc-tag { color: var(--gold); font-weight: bold; }
+.out-of-combat { font-size: 0.85rem; margin: 8px 0 0; }

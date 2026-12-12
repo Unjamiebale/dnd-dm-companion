@@ -26,6 +26,7 @@ import {
 import { CHARACTER_CONDITIONS } from '../data/schema'
 import { ACTION_TIMES, type Entity } from '../data/types'
 import { RollText } from '../components/RollText'
+import { MagicActions } from '../components/MagicActions'
 import { addToCombat } from '../tools/combatActions'
 import { characterToCombatant, inCombat, rollD20, saveCharacter } from '../tools/party'
 import { combatStore } from '../tools/combat'
@@ -37,7 +38,8 @@ import { findSpells, spellClasses } from '../tools/spells'
 /** The character's actions and attacks, with the to-hit and damage ready to roll. */
 function ActionsCard({ e }: { e: Entity }) {
   const list = actions(e).filter((a) => a.name.trim())
-  if (!list.length) return null
+  const hasSpells = str(e, 'spells') !== ''
+  if (!list.length && !hasSpells) return null
   const groups = ACTION_TIMES.map((t) => [t, list.filter((a) => a.time === t)] as const).filter(([, l]) => l.length)
   return (
     <section className="card actions-card">
@@ -72,6 +74,7 @@ function ActionsCard({ e }: { e: Entity }) {
           </ul>
         </div>
       ))}
+      <MagicActions e={e} />
     </section>
   )
 }

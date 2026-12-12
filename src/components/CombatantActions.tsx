@@ -1,4 +1,4 @@
-import { actions, saveBonus, signed, spellcasting } from '../data/character'
+import { actions, saveBonus, signed } from '../data/character'
 import { useStore } from '../data/store'
 import type { Abilities, Entity } from '../data/types'
 import { href } from '../router'
@@ -7,6 +7,7 @@ import * as C from '../tools/combat'
 import { d20Expr } from '../tools/dice'
 import { rollD20 } from '../tools/party'
 import { rollDice } from '../tools/rolls'
+import { MagicActions } from './MagicActions'
 import { RollText } from './RollText'
 
 type Apply = (fn: (c: C.Combat) => C.Combat) => void
@@ -40,11 +41,10 @@ export function CombatantActions({ x }: { x: C.Combatant }) {
   if (x.pc) {
     if (!e) return null
     const list = actions(e).filter((a) => a.name.trim())
-    const sc = spellcasting(e)
     const edit = href({ name: 'entityEdit', cid: e.campaignId, kind: 'character', id: e.id })
     return (
       <div className="combat-actions">
-        {list.length ? (
+        {list.length || typeof e.fields.spells === 'string' ? (
           ['Action', 'Bonus action', 'Reaction', 'Other'].map((time) => {
             const l = list.filter((a) => a.time === time)
             if (!l.length) return null
@@ -84,14 +84,7 @@ export function CombatantActions({ x }: { x: C.Combatant }) {
             No actions on {e.name}’s sheet yet. <a href={edit}>Add their attacks</a>
           </p>
         )}
-        {sc && (
-          <p className="spell-line">
-            Spells: save DC <strong>{sc.dc}</strong>, attack{' '}
-            <button type="button" className="rollable" onClick={() => rollD20(e, sc.attack, 'spell attack')}>
-              {signed(sc.attack)}
-            </button>
-          </p>
-        )}
+        <MagicActions e={e} />
       </div>
     )
   }
