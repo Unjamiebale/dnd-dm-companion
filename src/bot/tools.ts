@@ -9,12 +9,12 @@ import type { Coins, Entity, MapToken } from '../data/types'
 import { loadLibrary, loadSrd } from '../srd/srd'
 import { entityToCombatant, srdToCombatant, srdToMonsterFields } from '../srd/convert'
 import {
-  type Combat, type NewCombatant, addCombatants, combatStore, damage, heal, ordered, rollInitiative, setTemp, start, step, summary, update,
+  type Combat, type NewCombatant, addCombatants, combatStore, damage, heal, ordered, rollInitiative, setTemp, start, step, update,
 } from '../tools/combat'
 import { type D20Mode, d20Expr } from '../tools/dice'
 import { rollDice } from '../tools/rolls'
 import { characterToCombatant, inCombat, saveCharacter, syncCharacters } from '../tools/party'
-import { finishCombat } from '../tools/combatActions'
+import { finishCombat, lastFight } from '../tools/combatActions'
 import { walkSpeed } from '../tools/map'
 import { activeMap, mapPicture, moveToken, saveMap, withCombatTokens } from '../tools/mapActions'
 import { combatText, matchName, party, sceneText } from './context'
@@ -498,10 +498,12 @@ export async function runTool(cid: string, call: ToolCall): Promise<ToolOutcome>
       }
       case 'end_combat': {
         const c = combatStore.get()
-        const sum = summary(c)
-        await finishCombat()
-        const xp = sum.totalXp ? ` ${sum.totalXp} XP from ${sum.defeated.length} defeated (${sum.each} each for ${sum.players.length}).` : ''
-        return info(`Combat over after ${c.round} round${c.round === 1 ? '' : 's'}.${xp}`)
+        const rec = lastFight.get()
+        if (c.activeId === null && !c.combatants.some((x) => !x.player) && rec && Date.now() - rec.at < 10 * 60_000) {
+          return info(`The fight had already ended. ${rec.report}`)
+        }
+        const done = await finishCombat('bot')
+        return info(done.report)
       }
       case 'change_hp':
         return await changeHp(cid, input)

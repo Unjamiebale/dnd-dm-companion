@@ -5,7 +5,7 @@ import { d20Expr } from '../tools/dice'
 import { rollDice } from '../tools/rolls'
 import { href } from '../router'
 import { syncCharacters } from '../tools/party'
-import { finishCombat } from '../tools/combatActions'
+import { type FightRecord, finishCombat, lastFight, undoFinish } from '../tools/combatActions'
 import { CombatantActions, ConcentrationCheck, DeathSaves } from '../components/CombatantActions'
 import { AttackPanel } from '../components/AttackPanel'
 
@@ -180,22 +180,22 @@ function TurnCard({ x, combat, onOpen }: { x: C.Combatant; combat: C.Combat; onO
   )
 }
 
-/** The fight's result before it ends: what was beaten and the XP it was worth. */
-function Summary({ combat, onBack }: { combat: C.Combat; onBack: () => void }) {
-  const sum = C.summary(combat)
+/** The fight that just finished: what was beaten, the XP, what the Bot DM was told, and a way back. */
+function FightOver({ rec }: { rec: FightRecord }) {
+  const sum = rec.summary
   const counts = new Map<string, { n: number; xp: number }>()
   for (const d of sum.defeated) {
     const name = d.name.replace(/ \d+$/, '')
     const was = counts.get(name) ?? { n: 0, xp: 0 }
     counts.set(name, { n: was.n + 1, xp: was.xp + d.xp })
   }
-  const standing = combat.combatants.filter((x) => !x.player && !(x.hp !== null && x.hp <= 0))
-  const fallen = combat.combatants.filter((x) => x.player && (x.dead || x.hp === 0))
+  const fallen = rec.before.combatants.filter((x) => x.player && (x.dead || x.hp === 0))
   return (
-    <section className="card fight-summary">
-      <h2>🏁 End of the fight</h2>
+    <section className="card fight-summary" aria-live="polite">
+      <h2>{rec.how === 'won' ? '🏆 Victory!' : '🏁 Fight over'}</h2>
       <p>
-        {sum.rounds > 0 ? `${sum.rounds} round${sum.rounds === 1 ? '' : 's'}. ` : ''}
+        {rec.how === 'won' ? 'Every foe is down' : `Ended by the ${rec.how === 'bot' ? 'Bot DM' : 'DM'}`}
+        {sum.rounds > 0 ? ` after ${sum.rounds} round${sum.rounds === 1 ? '' : 's'}` : ''}.{' '}
         {sum.defeated.length ? `${sum.defeated.length} foe${sum.defeated.length === 1 ? '' : 's'} defeated.` : 'No foes defeated.'}
       </p>
       {counts.size > 0 && (
@@ -220,24 +220,31 @@ function Summary({ combat, onBack }: { combat: C.Combat; onBack: () => void }) {
           )}
         </p>
       )}
-      {standing.length > 0 && <p className="muted">Still standing (they leave the tracker too): {standing.map((x) => x.name).join(', ')}.</p>}
       {fallen.length > 0 && (
         <p className="notice error">
           {fallen.map((x) => `${x.name} ${x.dead ? 'died' : 'is at 0 HP and stays Unconscious until healed'}`).join('; ')}.
         </p>
       )}
-      <p className="hint">Monsters leave the tracker and the battle map. Players stay, with their HP saved to their sheets.</p>
+      <p className="hint">
+        Monsters have left the tracker{rec.removed.length ? ' and the battle map' : ''}; HP is saved to the character sheets.
+        {rec.cid && rec.how !== 'bot' && (
+          <>
+            {' '}
+            The <a href={href({ name: 'bot', cid: rec.cid })}>Bot DM</a> has been told how it went.
+          </>
+        )}
+      </p>
       <div className="actions">
-        <button type="button" className="btn" onClick={() => void finishCombat().then(onBack)}>
-          Finish the fight
-        </button>
-        <button type="button" className="btn secondary" onClick={onBack}>
-          Back to the fight
+        <a className="btn" href={href({ name: 'gen', section: 'loot' })}>
+          💰 Roll loot
+        </a>
+        <button type="button" className="btn secondary" onClick={() => void undoFinish()}>
+          ↩ Undo: not over yet
         </button>
       </div>
-      <a className="btn secondary small full" href={href({ name: 'gen', section: 'loot' })}>
-        💰 Roll loot
-      </a>
+      <button type="button" className="link-btn" onClick={() => lastFight.set(null)}>
+        Dismiss
+      </button>
     </section>
   )
 }
@@ -245,18 +252,17 @@ function Summary({ combat, onBack }: { combat: C.Combat; onBack: () => void }) {
 export function Combat() {
   const combat = store.use()
   const [openId, setOpenId] = useState<string | null>(null)
-  const [ending, setEnding] = useState(false)
+  const fight = lastFight.use()
   const order = C.ordered(combat)
   const active = combat.combatants.find((x) => x.id === combat.activeId)
   const started = combat.activeId !== null
-  const won = started && C.allFoesDown(combat)
   const unrolled = combat.combatants.filter((x) => x.init === null).length
   const hasMonsters = combat.combatants.some((x) => !x.player)
 
   return (
     <>
       <TopBar
-        title={ending ? 'Fight over' : started ? `Round ${combat.round}` : 'Combat'}
+        title={started ? `Round ${combat.round}` : fight ? 'Fight over' : 'Combat'}
         action={
           <a className="link-btn" href={href({ name: 'combatAdd' })}>
             + Add
@@ -264,6 +270,7 @@ export function Combat() {
         }
       />
       <main className="page combat">
+        {fight && !started && <FightOver rec={fight} />}
         {order.length === 0 ? (
           <div className="empty">
             <p className="big-icon">⚔️</p>
@@ -272,18 +279,8 @@ export function Combat() {
               Add combatants
             </a>
           </div>
-        ) : ending ? (
-          <Summary combat={combat} onBack={() => (setEnding(false), setOpenId(null))} />
         ) : (
           <>
-            {won && (
-              <div className="victory">
-                <span>🏆 Every foe is down!</span>
-                <button type="button" className="btn small" onClick={() => setEnding(true)}>
-                  End the fight
-                </button>
-              </div>
-            )}
             {started && active && <TurnCard key={active.id} x={active} combat={combat} onOpen={() => setOpenId(active.id)} />}
             {!started && (
               <div className="combat-setup">
@@ -353,7 +350,7 @@ export function Combat() {
                 <button type="button" className="btn" onClick={() => apply((c) => C.step(c, 1))}>
                   Next turn ›
                 </button>
-                <button type="button" className="btn secondary" onClick={() => setEnding(true)}>
+                <button type="button" className="btn secondary" onClick={() => void finishCombat('dm').then(() => setOpenId(null))}>
                   🏁 End
                 </button>
               </div>
@@ -361,8 +358,8 @@ export function Combat() {
 
             <section className="danger-zone">
               {(started || hasMonsters) && (
-                <button type="button" className="btn secondary" onClick={() => setEnding(true)}>
-                  🏁 End the fight (see XP)
+                <button type="button" className="btn secondary" onClick={() => void finishCombat('dm').then(() => setOpenId(null))}>
+                  🏁 End the fight
                 </button>
               )}
               <button

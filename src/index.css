@@ -1034,7 +1034,6 @@ h1, .brand h1, .entity-name { text-shadow: 0 0 18px rgba(232, 160, 80, 0.25); }
 .chip.dead { border-color: var(--red); color: var(--red); }
 .chip.stable { border-color: var(--green); color: var(--green); }
 .chip.conc { border-color: var(--gold); color: var(--gold); }
-.victory { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 12px; background: linear-gradient(180deg, #6a4520, #4f3217); box-shadow: 0 0 16px rgba(232, 160, 80, 0.25); }
 .fight-summary h2 { margin-top: 0; }
 .fight-summary .xp-line { font-size: 1.05rem; }
 .fight-summary .full { width: 100%; margin-top: 10px; }
@@ -1079,3 +1078,6 @@ h1, .brand h1, .entity-name { text-shadow: 0 0 18px rgba(232, 160, 80, 0.25); }
 .outcome .btn { margin-left: 6px; }
 .all-actions { margin: 8px 0 0; }
 .all-actions summary { cursor: pointer; color: var(--gold); padding: 6px 0; }
+.bot-card.event { border-left: 3px solid var(--gold); padding-left: 10px; }
+.fight-summary .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fight-summary .actions .btn { text-align: center; }

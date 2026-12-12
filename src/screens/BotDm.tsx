@@ -257,6 +257,8 @@ function EntryView({ e, cid }: { e: BotEntry; cid: string }) {
       ) : null
     case 'result':
       return e.card ? <CardView card={e.card} cid={cid} /> : null
+    case 'event':
+      return <p className="bot-card event">🏁 {e.text}</p>
     case 'error':
       return <p className="notice error">{e.text}</p>
   }

@@ -88,6 +88,13 @@ export type BotEntry =
       title: string
     }
   | {
+      /** Something that happened at the table outside the chat, like a fight ending; the AI hears it with the next message. */
+      t: 'event'
+      id: string
+      at: number
+      text: string
+    }
+  | {
       /** Something went wrong; shown on screen, never sent to the AI. */
       t: 'error'
       id: string

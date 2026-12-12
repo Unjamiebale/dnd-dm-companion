@@ -21,6 +21,11 @@ export function persisted<T>(key: string, initial: T, revive: (raw: unknown) => 
       }
       for (const l of listeners) l()
     },
+    /** Run `l` after every change; returns a function that stops it. */
+    subscribe(l: () => void): () => void {
+      listeners.add(l)
+      return () => listeners.delete(l)
+    },
     use(): T {
       return useSyncExternalStore(
         (l) => {

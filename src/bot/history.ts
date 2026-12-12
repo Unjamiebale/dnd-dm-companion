@@ -26,6 +26,13 @@ export function chapterEntries(entries: BotEntry[]): BotEntry[] {
 export function toTurns(entries: BotEntry[]): Turn[] {
   const turns: Turn[] = []
   let open: { calls: ToolCall[]; answered: Set<string> } | null = null
+  // Table events wait for the next message, so they never land between a tool call and its result.
+  let events: string[] = []
+  const eventText = () => events.map((t) => `(At the table, not said by a player: ${t})`).join('\n\n')
+  const flushEvents = () => {
+    if (events.length) turns.push({ role: 'user', text: eventText() })
+    events = []
+  }
 
   // Every tool call needs a result before the conversation goes on; fill any gap the same way each time.
   const closeOpen = () => {
@@ -38,12 +45,19 @@ export function toTurns(entries: BotEntry[]): Turn[] {
 
   for (const e of chapterEntries(entries)) {
     switch (e.t) {
-      case 'player':
+      case 'player': {
         closeOpen()
-        turns.push({ role: 'user', text: `${e.who || 'Table'}: ${e.text}`, state: e.state })
+        const said = `${e.who || 'Table'}: ${e.text}`
+        turns.push({ role: 'user', text: events.length ? `${eventText()}\n\n${said}` : said, state: e.state })
+        events = []
+        break
+      }
+      case 'event':
+        events.push(e.text)
         break
       case 'dm':
         closeOpen()
+        flushEvents()
         turns.push({ role: 'assistant', text: e.text, calls: e.calls, raw: e.by === 'claude' ? e.raw : undefined })
         if (e.calls.length) open = { calls: e.calls, answered: new Set() }
         break
@@ -58,6 +72,7 @@ export function toTurns(entries: BotEntry[]): Turn[] {
     }
   }
   closeOpen()
+  flushEvents()
   if (turns[0]?.role !== 'user') turns.unshift({ role: 'user', text: OPENING })
   return turns
 }
@@ -77,6 +92,6 @@ export function pendingCalls(entries: BotEntry[]): ToolCall[] {
 
 /** Whether the AI owes a reply: the newest real entry is the players' (a message or a result). */
 export function awaitingReply(entries: BotEntry[]): boolean {
-  const last = [...entries].reverse().find((e) => e.t !== 'error')
+  const last = [...entries].reverse().find((e) => e.t !== 'error' && e.t !== 'event')
   return !!last && (last.t === 'player' || last.t === 'result' || last.t === 'chapter')
 }
