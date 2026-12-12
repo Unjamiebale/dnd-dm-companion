@@ -4,6 +4,7 @@ import { testClaude } from '../bot/claude'
 import { baseUrl, blockedAsMixedContent, listLocalModels } from '../bot/local'
 import { type BotSettings as Settings, CLAUDE_MODELS, botSettings } from '../bot/store'
 import type { BotMode } from '../bot/types'
+import { SpeechSettings } from '../components/Speech'
 
 const MODES: { mode: BotMode; title: string; text: string }[] = [
   { mode: 'scripted', title: '📜 Scripted (offline)', text: 'Free and works anywhere. Reads out adventures, offers choices, asks for checks and starts fights. Answers rules, spell, monster and party questions, rolls dice, and has an oracle for the rest. Type “help” to see what it understands.' },
@@ -197,6 +198,11 @@ export function BotSettings() {
             <p className="hint">Keep the Tailscale app connected on the phone while you play. The computer needs to stay on and awake.</p>
           </details>
         )}
+        <h2 className="section-title">🔊 Read aloud</h2>
+        <section className="card">
+          <p className="muted">The 🔊 buttons and the Bot DM’s “Read aloud” use the phone’s own voices, so they work offline.</p>
+          <SpeechSettings />
+        </section>
       </main>
     </>
   )

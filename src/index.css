@@ -998,3 +998,5 @@ h1, .brand h1, .entity-name { text-shadow: 0 0 18px rgba(232, 160, 80, 0.25); }
 @media (prefers-reduced-motion: reduce) {
   .btn:not(:disabled):active { transform: none; }
 }
+
+.spell-lists { margin-top: 8px; }

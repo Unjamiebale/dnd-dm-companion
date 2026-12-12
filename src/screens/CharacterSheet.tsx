@@ -27,6 +27,50 @@ import type { Entity } from '../data/types'
 import { addToCombat } from '../tools/combatActions'
 import { characterToCombatant, inCombat, rollD20, saveCharacter } from '../tools/party'
 import { combatStore } from '../tools/combat'
+import { href } from '../router'
+import { useSrd } from '../srd/srd'
+import { showSpellsFor } from '../tools/refFilters'
+import { findSpells, spellClasses } from '../tools/spells'
+
+/** The Spells box, with each spell linked to its page and a button for the class's whole spell list. */
+function SpellsField({ e }: { e: Entity }) {
+  const text = str(e, 'spells')
+  const classes = spellClasses(str(e, 'class'))
+  const srd = useSrd(text ? 'spells' : null)
+  if (!text && !classes.length && !spellcasting(e)) return null
+  const parts = findSpells(text, srd.data ?? [])
+  return (
+    <div className="view-field spells-field">
+      <div className="field-label">Spells</div>
+      {text && (
+        <div className="view-value prose">
+          {parts.map((p, i) =>
+            'id' in p ? (
+              <a key={i} href={href({ name: 'refItem', section: 'spells', id: p.id })}>
+                {p.text}
+              </a>
+            ) : (
+              <span key={i}>{p.text}</span>
+            ),
+          )}
+        </div>
+      )}
+      <div className="btn-row spell-lists">
+        {classes.length ? (
+          classes.map((c) => (
+            <a key={c} className="btn small secondary" href={href({ name: 'ref', section: 'spells' })} onClick={() => showSpellsFor(c)}>
+              📚 {c} spells
+            </a>
+          ))
+        ) : (
+          <a className="btn small secondary" href={href({ name: 'ref', section: 'spells' })} onClick={() => showSpellsFor('')}>
+            📚 Spell list
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
 
 const str = (e: Entity, k: string) => (typeof e.fields[k] === 'string' ? (e.fields[k] as string).trim() : '')
 
@@ -232,6 +276,9 @@ export function CharacterSheet({ e }: { e: Entity }) {
           ['notes', 'Notes'],
         ] as const
       ).map(([k, label]) =>
+        k === 'spells' ? (
+          <SpellsField key={k} e={e} />
+        ) : 
         str(e, k) ? (
           <div key={k} className="view-field">
             <div className="field-label">{label}</div>

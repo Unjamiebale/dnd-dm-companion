@@ -2,14 +2,8 @@ import { useMemo, useState } from 'react'
 import { TopBar } from '../components/TopBar'
 import { type RefSection, REF_SECTIONS, href } from '../router'
 import { type LibraryIndex, SECTION_LABELS, crLabel, sourceName, spellLevelLabel, useLibrary, useLibraryIndex, useRules, useSrd } from '../srd/srd'
-import { persisted } from '../tools/persisted'
+import { type Filters, filters } from '../tools/refFilters'
 import { RulesAsk } from './RulesAsk'
-
-// Search and filters are remembered so coming back from a page keeps your place.
-const NO_FILTERS = { query: '', cr: '', type: '', level: '', cls: '', rarity: '', src: '', ch: '' }
-// Older saves lack the newer filters; fill them in.
-const filters = persisted('dmc.refFilters', NO_FILTERS, (raw) => (raw && typeof raw === 'object' ? { ...NO_FILTERS, ...raw } : null))
-type Filters = ReturnType<typeof filters.get>
 
 /** How many rows to draw at first; long lists grow with "Show more". */
 const PAGE = 150

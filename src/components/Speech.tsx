@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Recognition, canSpeak, recognitionCtor, speak, stopSpeaking, useSpeaking } from '../tools/speech'
+import { type Recognition, canSpeak, recognitionCtor, speak, speechPrefs, stopSpeaking, useSpeaking, voicesFor } from '../tools/speech'
 
 export function SpeakButton({ text, label = 'Read aloud' }: { text: string; label?: string }) {
   const now = useSpeaking()
@@ -77,3 +77,101 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
   )
 }
 
+
+const SAMPLE = 'Welcome, adventurers. The fire is warm, the ale is cold, and the dice are ready.'
+
+/** The phone's voices; they load a moment after the page does. */
+function useVoices(): SpeechSynthesisVoice[] {
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => (canSpeak() ? speechSynthesis.getVoices() : []))
+  useEffect(() => {
+    if (!canSpeak()) return
+    const update = () => setVoices(speechSynthesis.getVoices())
+    speechSynthesis.addEventListener('voiceschanged', update)
+    update()
+    return () => speechSynthesis.removeEventListener('voiceschanged', update)
+  }, [])
+  return voices
+}
+
+/** Voice, speed and a test button, so a silent phone can be put right. */
+export function SpeechSettings() {
+  const prefs = speechPrefs.use()
+  const voices = voicesFor(useVoices())
+  const [status, setStatus] = useState<{ kind: 'ok' | 'error' | 'wait'; text: string } | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current)
+  }, [])
+
+  if (!canSpeak()) return <p className="muted">This browser can’t read aloud.</p>
+
+  function test() {
+    if (timer.current) clearTimeout(timer.current)
+    setStatus({ kind: 'wait', text: 'Starting…' })
+    let started = false
+    speak(SAMPLE, {
+      onStart: () => {
+        started = true
+        setStatus({ kind: 'ok', text: 'Speaking now. If you still hear nothing, check the volume and the silent switch.' })
+      },
+      onError: (error) =>
+        setStatus({
+          kind: 'error',
+          text:
+            error === 'not-allowed'
+              ? 'The phone blocked speech. Tap Test voice again.'
+              : error === 'voice-unavailable' || error === 'language-unavailable'
+                ? 'That voice isn’t on this phone. Pick “Phone’s default voice”, or download it in Settings → Accessibility → Spoken Content → Voices.'
+                : `Speech failed (${error}). Try “Phone’s default voice”.`,
+        }),
+    })
+    timer.current = setTimeout(() => {
+      if (!started)
+        setStatus({
+          kind: 'error',
+          text:
+            'No sound started. On iPhone: turn Silent mode off (the switch on the side, or Control Centre), turn the volume up, and check a voice is downloaded in Settings → Accessibility → Spoken Content → Voices. Then try “Phone’s default voice”.',
+        })
+    }, 3000)
+  }
+
+  return (
+    <div className="speech-settings">
+      <label className="field">
+        <span className="field-label">Voice</span>
+        <select value={prefs.voice} onChange={(e) => speechPrefs.set({ ...prefs, voice: e.target.value })}>
+          <option value="">Phone’s default voice</option>
+          {voices.map((v) => (
+            <option key={v.voiceURI} value={v.voiceURI}>
+              {v.name} ({v.lang}){v.localService ? '' : ' · online'}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span className="field-label">Speed: {prefs.rate.toFixed(1)}×</span>
+        <input type="range" min={0.5} max={1.5} step={0.1} value={prefs.rate} onChange={(e) => speechPrefs.set({ ...prefs, rate: Number(e.target.value) })} />
+      </label>
+      <div className="btn-row">
+        <button type="button" className="btn small" onClick={test}>
+          🔊 Test voice
+        </button>
+        <button
+          type="button"
+          className="btn small secondary"
+          onClick={() => {
+            stopSpeaking()
+            setStatus(null)
+          }}
+        >
+          ⏹ Stop
+        </button>
+      </div>
+      {status && (
+        <p className={status.kind === 'error' ? 'notice error' : status.kind === 'ok' ? 'notice ok' : 'muted'} role="status">
+          {status.text}
+        </p>
+      )}
+    </div>
+  )
+}
