@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "icons": "node scripts/make-icons.mjs",
+    "wood": "node scripts/make-wood.mjs",
     "test": "vitest run"
   },
   "dependencies": {

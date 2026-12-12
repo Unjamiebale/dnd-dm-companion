@@ -930,9 +930,9 @@ body {
   background-image:
     /* the hearth's glow from the top of the room */
     radial-gradient(120% 60% at 50% -10%, rgba(232, 140, 60, 0.16), transparent 70%),
-    /* faint planks running down the page */
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 92px),
-    repeating-linear-gradient(90deg, rgba(255, 220, 160, 0.015) 0 2px, transparent 2px 9px, rgba(0, 0, 0, 0.025) 9px 10px, transparent 10px 23px);
+    /* the floorboards (see scripts/make-wood.mjs) */
+    url('./assets/wood.svg');
+  background-size: auto, 444px 900px;
 }
 /* Long links and words wrap instead of pushing the page sideways on a narrow phone. */
 .page { overflow-wrap: break-word; }
