@@ -34,7 +34,7 @@ export function levelLineLabel(level: number): string {
 }
 
 /** The spell level a line of the Spells box is for ("Cantrips: …", "1st (2 slots): …", "Level 3: …"), or null. */
-function lineLevel(line: string): number | null {
+export function lineLevel(line: string): number | null {
   const t = line.trim().toLowerCase()
   if (/^cantrips?\b/.test(t)) return 0
   const m = /^(?:(\d)(?:st|nd|rd|th)\b|level\s*(\d)\b)/.exec(t)

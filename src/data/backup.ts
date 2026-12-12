@@ -114,6 +114,9 @@ export function cleanFields(kind: Entity['kind'], raw: unknown): Record<string, 
       case 'actions':
         if (Array.isArray(v)) out[def.key] = cleanActions(v)
         break
+      case 'slots':
+        if (Array.isArray(v)) out[def.key] = v.slice(0, 9).map((n) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0))
+        break
       case 'coins':
         if (isObj(v)) out[def.key] = coinsOf(v)
         break

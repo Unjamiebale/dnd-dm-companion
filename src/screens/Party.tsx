@@ -68,7 +68,7 @@ export function Party({ cid }: { cid: string }) {
   const missing = party.filter((e) => !fighting.has(e.id)).length
 
   async function longRest() {
-    if (!confirm('Long rest for the whole party? Everyone gets full HP and loses one level of Exhaustion.')) return
+    if (!confirm('Long rest for the whole party? Everyone gets full HP and spell slots back, and loses one level of Exhaustion.')) return
     try {
       for (const e of party) await saveCharacter(e, longRestFields(e))
       setMessage('The party is rested.')

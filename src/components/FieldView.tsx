@@ -121,6 +121,7 @@ export function FieldView({ def, value, byId }: { def: FieldDef; value: FieldVal
       break
     }
     case 'grid':
+    case 'slots':
       body = null
       break
     default:

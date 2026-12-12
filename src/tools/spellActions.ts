@@ -15,6 +15,14 @@ export interface SpellAction {
   damage: string
   notes: string
   conc: boolean
+  /** The slot level it's worked out for (its own level unless cast higher). */
+  slot: number
+  /** Darts, beams or rays: how many times the damage (or the attack) happens. */
+  count: number
+  /** What casting it with a higher slot does, from the spell text; "" if nothing. */
+  higher: string
+  /** Whether the spell asks for "half as much damage" on a successful save. */
+  half: boolean
 }
 
 export interface Caster {
@@ -41,10 +49,23 @@ function timeOf(time: string): { time: ActionTime; cast: string } {
   return { time: 'Other', cast: t }
 }
 
-/** Read a spell's rules text into its attack or save, and its damage or healing, for this caster. */
-export function spellAction(s: SrdSpell, who: Caster): SpellAction {
+/** The "Using a Higher-Level Spell Slot" text of a spell, or "". */
+export function higherText(s: SrdSpell): string {
+  if (s.level === 0) return ''
+  if (s.higher?.trim()) return s.higher.trim()
+  const m = /Using a Higher-Level Spell Slot\.\s*([\s\S]*)$/.exec(s.desc)
+  return m ? m[1].trim() : ''
+}
+
+const ordinal = (n: number) => `${n}${['st', 'nd', 'rd'][n - 1] ?? 'th'}`
+
+/** Read a spell's rules text into its attack or save, and its damage or healing, for this caster, cast with a slot of `slot` level. */
+export function spellAction(s: SrdSpell, who: Caster, slot = s.level): SpellAction {
+  const at = s.level === 0 ? 0 : Math.max(s.level, Math.min(9, slot))
+  const above = at - s.level
+  const higher = higherText(s)
   const { time, cast } = timeOf(s.time)
-  const text = s.desc
+  const text = s.desc.replace(/Using a Higher-Level Spell Slot\.[\s\S]*$/, '')
   const save = SAVE.exec(text)
   const hit = /spell attack/i.test(text) ? signed(who.attack) : save ? `DC ${who.dc} ${save[1].slice(0, 3)}` : ''
 
@@ -68,14 +89,34 @@ export function spellAction(s: SrdSpell, who: Caster): SpellAction {
     damage = `${healing[1]}${add} healing`
   }
 
+  // Casting with a higher slot: more dice of damage or healing.
+  const more = /increases? by (\d+)d(\d+)[^.]*? for (?:each|every) (?:spell )?slot level above/i.exec(higher)
+  if (above > 0 && more && damage) {
+    const extra = Number(more[1]) * above
+    const first = /^(\d+)d(\d+)/.exec(damage)
+    damage = first && first[2] === more[2] ? damage.replace(/^\d+d/, `${Number(first[1]) + extra}d`) : damage.replace(/^(\S+)/, `$1+${extra}d${more[2]}`)
+  }
+
+  let count = 1
   const notes: string[] = []
   const beams = /creates two beams at level 5, three beams at level 11, and four beams at level 17/i.test(text)
-  if (beams && cantripTier(who.level) > 1) notes.push(`${cantripTier(who.level)} beams, each rolled separately`)
+  if (beams) count = cantripTier(who.level)
+  if (beams && count > 1) notes.push(`${count} beams, each its own attack`)
+  const words: Record<string, number> = { one: 1, two: 2, three: 3, four: 4 }
   const darts = /create (two|three|four) glowing darts/i.exec(text)
-  if (darts) notes.push(`${{ two: 2, three: 3, four: 4 }[darts[1].toLowerCase() as 'two' | 'three' | 'four']} darts, each this damage`)
+  const rays = /(?:create|hurl) (two|three|four) (?:fiery )?rays/i.exec(text)
+  const extraEach = /(?:creates?|hurl) one (?:more|additional) (?:dart|ray) for each (?:spell )?slot level above/i.test(higher) ? above : 0
+  if (darts) {
+    count = words[darts[1].toLowerCase()] + extraEach
+    notes.push(`${count} darts, each this damage`)
+  } else if (rays) {
+    count = words[rays[1].toLowerCase()] + extraEach
+    notes.push(`${count} rays, each its own attack`)
+  }
   if (s.range) notes.push(s.range)
-  if (s.level > 0) notes.push(`${s.level}${['st', 'nd', 'rd'][s.level - 1] ?? 'th'}-level slot`)
+  if (s.level > 0) notes.push(`${ordinal(at)}-level slot`)
   if (s.ritual) notes.push('ritual')
   if (time === 'Reaction') notes.push(cast.replace(/^Reaction,?\s*/i, '').replace(/^which you take /i, ''))
-  return { id: s.id, name: s.name, level: s.level, time, cast, hit, damage, notes: notes.filter(Boolean).join('; '), conc: !!s.conc }
+  const half = /half as much damage|Success: Half damage/i.test(text)
+  return { id: s.id, name: s.name, level: s.level, time, cast, hit, damage, notes: notes.filter(Boolean).join('; '), conc: !!s.conc, slot: at, count, higher, half }
 }

@@ -5,6 +5,7 @@ import { getState, saveEntity } from '../data/store'
 import type { Entity } from '../data/types'
 import { type Combat, CONDITIONS, type NewCombatant, combatStore, update } from './combat'
 import { addToCombat } from './combatActions'
+import { slotFields } from './slots'
 
 export const partyOf = (cid: string, entities: Entity[]) =>
   entities.filter((e) => e.campaignId === cid && e.kind === 'character').sort((a, b) => a.name.localeCompare(b.name))
@@ -83,4 +84,11 @@ export async function saveCharacter(e: Entity, fields: Entity['fields']): Promis
 export function rollD20(e: Entity, bonus: number, what: string, opts: { toast?: boolean } = {}) {
   const exh = exhaustion(e)
   return rollDice(d20Expr(bonus - exh * 2), { label: `${e.name}: ${what}${exh ? ` (Exhaustion ${exh})` : ''}`, showToast: opts.toast ?? true })
+}
+
+/** Spend (+1) or get back (-1) a spell slot of a level, saving only that to the sheet. */
+export async function changeSlot(id: string, lvl: number, change: 1 | -1): Promise<void> {
+  const e = getState().entities.find((x) => x.id === id)
+  if (!e) return
+  await saveEntity({ id: e.id, campaignId: e.campaignId, kind: e.kind, name: e.name, fields: slotFields(e, lvl, change) })
 }

@@ -6,6 +6,7 @@ import {
 import { getState } from '../data/store'
 import type { AdventureRun, Campaign, Entity, Kind } from '../data/types'
 import { type Combat, combatStore, ordered } from '../tools/combat'
+import { hasSlots, slotMax, slotsUsed } from '../tools/slots'
 import { partyOf } from '../tools/party'
 import { activeMap, mapSummary } from '../tools/mapActions'
 
@@ -46,6 +47,12 @@ export function characterLine(e: Entity): string {
     `initiative ${signed(initiativeBonus(e))}`,
     `passive Perception ${passive(e, 'Perception')}`,
     sc ? `spell save DC ${sc.dc}, spell attack ${signed(sc.attack)}` : '',
+    hasSlots(e)
+      ? `spell slots left: ${slotMax(e)
+          .map((n, i) => (n ? `${i + 1}${['st', 'nd', 'rd'][i] ?? 'th'} ${n - slotsUsed(e)[i]}/${n}` : ''))
+          .filter(Boolean)
+          .join(', ')}`
+      : '',
     conds.length ? `conditions: ${conds.join(', ')}` : '',
     exh ? `Exhaustion ${exh}` : '',
     e.fields.inspiration === true ? 'has Heroic Inspiration' : '',

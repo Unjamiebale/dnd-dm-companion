@@ -7,6 +7,7 @@ import { href } from '../router'
 import { syncCharacters } from '../tools/party'
 import { finishCombat } from '../tools/combatActions'
 import { CombatantActions, ConcentrationCheck, DeathSaves } from '../components/CombatantActions'
+import { AttackPanel } from '../components/AttackPanel'
 
 const store = C.combatStore
 /** Change the fight, and keep player characters' sheets in step with it. */
@@ -142,7 +143,7 @@ function Details({ x }: { x: C.Combatant }) {
 }
 
 /** Whoever's turn it is, with what they can do. */
-function TurnCard({ x, onOpen }: { x: C.Combatant; onOpen: () => void }) {
+function TurnCard({ x, combat, onOpen }: { x: C.Combatant; combat: C.Combat; onOpen: () => void }) {
   return (
     <section className="card turn-card" aria-label={`${x.name}'s turn`}>
       <div className="turn-head">
@@ -167,7 +168,11 @@ function TurnCard({ x, onOpen }: { x: C.Combatant; onOpen: () => void }) {
       )}
       <ConcentrationCheck x={x} apply={apply} />
       <DeathSaves x={x} apply={apply} />
-      <CombatantActions x={x} />
+      {!(x.player && x.hp === 0) && <AttackPanel x={x} apply={apply} combat={combat} />}
+      <details className="all-actions">
+        <summary>📜 All actions{x.pc ? ' and spells' : ''}</summary>
+        <CombatantActions x={x} />
+      </details>
       <button type="button" className="link-btn" onClick={onOpen}>
         HP, conditions and more ›
       </button>
@@ -279,7 +284,7 @@ export function Combat() {
                 </button>
               </div>
             )}
-            {started && active && !won && <TurnCard key={active.id} x={active} onOpen={() => setOpenId(active.id)} />}
+            {started && active && <TurnCard key={active.id} x={active} combat={combat} onOpen={() => setOpenId(active.id)} />}
             {!started && (
               <div className="combat-setup">
                 {hasMonsters && (

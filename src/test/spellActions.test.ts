@@ -45,4 +45,14 @@ describe('spells as actions', () => {
     const read = attacks.filter((s) => spellAction(s, at(5)).hit)
     expect(read.length).toBe(attacks.length)
   })
+  it('casts with a higher slot: more dice, darts and rays', () => {
+    expect(spellAction(get('Fireball'), at(9), 5)).toMatchObject({ damage: '10d6 Fire', slot: 5, half: true })
+    expect(spellAction(get('Fireball'), at(9), 5).notes).toContain('5th-level slot')
+    expect(spellAction(get('Cure Wounds'), at(5), 3).damage).toBe('6d8+4 healing')
+    expect(spellAction(get('Magic Missile'), at(5), 3)).toMatchObject({ count: 5, damage: '1d4+1 Force' })
+    expect(spellAction(get('Scorching Ray'), at(5), 3)).toMatchObject({ count: 4, hit: '+7' })
+    expect(spellAction(get('Fireball'), at(9), 2).slot).toBe(3) // never below the spell's own level
+    expect(spellAction(get('Fire Bolt'), at(5)).higher).toBe('')
+    expect(spellAction(get('Hold Person'), at(5)).higher).toMatch(/additional Humanoid/)
+  })
 })

@@ -1,6 +1,6 @@
-import { actions, saveBonus, signed } from '../data/character'
+import { actions, signed } from '../data/character'
 import { useStore } from '../data/store'
-import type { Abilities, Entity } from '../data/types'
+import type { Entity } from '../data/types'
 import { href } from '../router'
 import { type SrdMonster, findSrd, useLibrary } from '../srd/srd'
 import * as C from '../tools/combat'
@@ -9,6 +9,7 @@ import { rollD20 } from '../tools/party'
 import { rollDice } from '../tools/rolls'
 import { MagicActions } from './MagicActions'
 import { RollText } from './RollText'
+import { saveBonusFor } from '../tools/combatTargets'
 
 type Apply = (fn: (c: C.Combat) => C.Combat) => void
 
@@ -25,7 +26,6 @@ function useMonster(x: C.Combatant): SrdMonster | undefined {
   return x.srdId && lib.data ? findSrd(lib.data, x.srdId) : undefined
 }
 
-const conMod = (score: unknown) => (typeof score === 'number' ? C.abilityModOf(score) : 0)
 
 /** A d20 test for a combatant, with their Exhaustion taken off. */
 function rollFor(x: C.Combatant, bonus: number, what: string) {
@@ -174,12 +174,7 @@ export function ConcentrationCheck({ x, apply }: { x: C.Combatant; apply: Apply 
   const m = useMonster(x)
   if (!x.concentrationDc) return null
   const dc = x.concentrationDc
-  let bonus = 0
-  if (x.pc && e) bonus = saveBonus(e, 'Constitution')
-  else if (m) {
-    const listed = /Con\s*([+−-]\s*\d+)/i.exec(m.saves ?? '')
-    bonus = listed ? Number(listed[1].replace('−', '-').replace(/\s/g, '')) : C.abilityModOf(m.ab[2])
-  } else if (e) bonus = conMod((e.fields.abilities as Abilities | undefined)?.con)
+  const bonus = saveBonusFor(x, 'Constitution', e, m) + 2 * x.exhaustion // rollFor takes Exhaustion off
   const clear = () => apply((c) => C.update(c, x.id, { concentrationDc: null }))
   return (
     <div className="concentration">

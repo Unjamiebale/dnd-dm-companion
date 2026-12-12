@@ -115,7 +115,7 @@ export interface MapGrid {
   fog?: string
 }
 
-export type FieldValue = string | number | boolean | string[] | MonsterGroup[] | Abilities | InventoryItem[] | CharAction[] | Coins | MapGrid | null
+export type FieldValue = string | number | boolean | string[] | number[] | MonsterGroup[] | Abilities | InventoryItem[] | CharAction[] | Coins | MapGrid | null
 
 /** Every record inside a campaign (session, NPC, monster, …) has this shape. */
 export interface Entity {

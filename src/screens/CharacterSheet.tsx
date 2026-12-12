@@ -176,7 +176,7 @@ export function CharacterSheet({ e }: { e: Entity }) {
         {str(e, 'hitDice') && <p className="hint">Hit dice: {str(e, 'hitDice')}</p>}
         <HpControls e={e} />
         <div className="actions">
-          <button type="button" className="btn secondary small" onClick={() => confirm(`Long rest for ${e.name}? HP back to full and one level of Exhaustion removed.`) && set(longRestFields(e))}>
+          <button type="button" className="btn secondary small" onClick={() => confirm(`Long rest for ${e.name}? HP back to full, spell slots back, and one level of Exhaustion removed.`) && set(longRestFields(e))}>
             🌙 Long rest
           </button>
           <button type="button" className="btn secondary small" disabled={fighting} onClick={() => addToCombat([characterToCombatant(e)])}>

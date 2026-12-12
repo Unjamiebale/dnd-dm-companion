@@ -93,6 +93,7 @@ export function FieldInput({ def, value, onChange, entities, selfId, fields = {}
       return <ChoiceInput id={id} label={label} fieldKey={def.key} options={options} value={v} hint={def.hint} onChange={onChange} />
     }
     case 'grid':
+    case 'slots':
       return null
     case 'tags':
       return <TagsInput id={id} label={def.label} options={def.options} value={typeof value === 'string' ? value : ''} onChange={onChange} />

@@ -1045,3 +1045,37 @@ h1, .brand h1, .entity-name { text-shadow: 0 0 18px rgba(232, 160, 80, 0.25); }
 .magic-actions .action-name a { color: #d9c2ff; text-decoration: none; }
 .conc-tag { color: var(--gold); font-weight: bold; }
 .out-of-combat { font-size: 0.85rem; margin: 8px 0 0; }
+.slot-tracker { margin: 6px 0 10px; display: grid; gap: 6px; }
+.slot-row { display: grid; grid-template-columns: 3.2em 1fr auto; align-items: center; gap: 8px; }
+.slot-level { font-size: 0.85rem; color: var(--muted); }
+.slot-pips { display: flex; flex-wrap: wrap; gap: 6px; }
+.slot-pip { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid #b79cff; background: radial-gradient(circle at 40% 35%, #d9c2ff, #8a63d2); cursor: pointer; }
+.slot-pip.spent { background: transparent; border-color: var(--muted); opacity: 0.7; }
+.slot-left { font-size: 0.8rem; }
+.cast-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.cast-row select { width: auto; min-height: 36px; padding: 4px 8px; }
+.attack-panel { margin: 10px 0; padding: 12px; border: 1px solid rgba(232, 193, 112, 0.45); border-radius: 12px; background: rgba(0, 0, 0, 0.18); display: grid; gap: 6px; }
+.attack-panel h4 { margin: 0 0 2px; color: var(--gold); font-variant: small-caps; letter-spacing: 0.04em; }
+.attack-panel select { width: 100%; }
+.attack-panel .field-label { margin-top: 4px; }
+.target-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.target-chip { min-height: 40px; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--muted); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.target-chip.foe { border-color: #b8664f; }
+.target-chip.on { background: var(--gold); border-color: var(--gold); color: #2a1a0c; font-weight: bold; }
+.target-chip.out { opacity: 0.55; }
+.target-chip small { font-weight: normal; opacity: 0.85; }
+.mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; }
+.seg { min-height: 40px; padding: 4px; border: 1px solid var(--muted); background: transparent; color: inherit; font: inherit; font-size: 0.85rem; border-radius: 8px; cursor: pointer; }
+.seg.on { border-color: var(--gold); background: rgba(232, 193, 112, 0.2); color: var(--gold); }
+.attack-panel .btn.full { width: 100%; margin-top: 6px; }
+.attack-outcome { margin-top: 6px; padding: 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.12); }
+.attack-outcome ul { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
+.outcome-title { margin: 0; }
+.outcome .who { font-weight: bold; }
+.outcome.hit .verdict, .outcome.auto .verdict, .outcome.failed .verdict { color: #ffb4a6; }
+.outcome.crit .verdict { color: #ff7a5c; text-transform: uppercase; }
+.outcome.miss .verdict, .outcome.saved .verdict { color: var(--muted); }
+.outcome.healed .verdict { color: var(--green); }
+.outcome .btn { margin-left: 6px; }
+.all-actions { margin: 8px 0 0; }
+.all-actions summary { cursor: pointer; color: var(--gold); padding: 6px 0; }
