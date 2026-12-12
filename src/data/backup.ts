@@ -3,7 +3,7 @@ import type { BotLog } from '../bot/types'
 import { coinsOf } from './character'
 import { KIND_DEFS } from './schema'
 import { reviveGrid } from '../tools/map'
-import { type AdventureRun, type Campaign, type Entity, type FieldValue, isKind } from './types'
+import { ACTION_TIMES, type ActionTime, type AdventureRun, type Campaign, type CharAction, type Entity, type FieldValue, isKind } from './types'
 
 export const BACKUP_APP = 'dnd-dm-companion'
 export const BACKUP_VERSION = 1
@@ -57,6 +57,20 @@ function cleanRun(v: unknown): AdventureRun | undefined {
   }
 }
 
+/** A character's actions from a file or a scan, with anything malformed dropped. */
+export function cleanActions(v: unknown[]): CharAction[] {
+  return v
+    .filter(isObj)
+    .map((x) => ({
+      name: text(x.name).trim(),
+      time: (ACTION_TIMES as readonly string[]).includes(text(x.time)) ? (x.time as ActionTime) : 'Action',
+      hit: text(x.hit).trim(),
+      damage: text(x.damage).trim(),
+      notes: text(x.notes).trim(),
+    }))
+    .filter((x) => x.name || x.damage || x.notes)
+}
+
 /** Keep only fields the app knows, with the right shape, so a bad file can't break the screens. */
 export function cleanFields(kind: Entity['kind'], raw: unknown): Record<string, FieldValue> {
   const src = isObj(raw) ? raw : {}
@@ -96,6 +110,9 @@ export function cleanFields(kind: Entity['kind'], raw: unknown): Record<string, 
             note: text(x.note),
           }))
         }
+        break
+      case 'actions':
+        if (Array.isArray(v)) out[def.key] = cleanActions(v)
         break
       case 'coins':
         if (isObj(v)) out[def.key] = coinsOf(v)

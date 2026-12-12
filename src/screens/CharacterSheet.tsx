@@ -2,6 +2,7 @@ import { HpBar, HpControls } from '../components/HpControls'
 import {
   ABILITY_NAMES,
   COIN_KINDS,
+  actions,
   SKILLS,
   abilityMod,
   coins,
@@ -23,7 +24,8 @@ import {
   totalGp,
 } from '../data/character'
 import { CHARACTER_CONDITIONS } from '../data/schema'
-import type { Entity } from '../data/types'
+import { ACTION_TIMES, type Entity } from '../data/types'
+import { RollText } from '../components/RollText'
 import { addToCombat } from '../tools/combatActions'
 import { characterToCombatant, inCombat, rollD20, saveCharacter } from '../tools/party'
 import { combatStore } from '../tools/combat'
@@ -31,6 +33,48 @@ import { href } from '../router'
 import { useSrd } from '../srd/srd'
 import { showSpellsFor } from '../tools/refFilters'
 import { findSpells, spellClasses } from '../tools/spells'
+
+/** The character's actions and attacks, with the to-hit and damage ready to roll. */
+function ActionsCard({ e }: { e: Entity }) {
+  const list = actions(e).filter((a) => a.name.trim())
+  if (!list.length) return null
+  const groups = ACTION_TIMES.map((t) => [t, list.filter((a) => a.time === t)] as const).filter(([, l]) => l.length)
+  return (
+    <section className="card actions-card">
+      <h3>Actions &amp; attacks</h3>
+      {groups.map(([time, l]) => (
+        <div key={time}>
+          {groups.length > 1 && <h4>{time === 'Other' ? 'Other' : `${time}s`}</h4>}
+          <ul className="action-list">
+            {l.map((a, i) => {
+              const bonus = /^[+-]?\d+$/.test(a.hit.trim()) ? Number(a.hit) : null
+              return (
+                <li key={i}>
+                  <span className="action-name">{a.name}</span>
+                  <span className="action-rolls">
+                    {bonus !== null ? (
+                      <button type="button" className="rollable" onClick={() => rollD20(e, bonus, `${a.name} attack`)}>
+                        {signed(bonus)} to hit
+                      </button>
+                    ) : (
+                      a.hit && <span className="muted">{a.hit}</span>
+                    )}
+                    {a.damage && <RollText text={a.damage} label={a.name} />}
+                  </span>
+                  {a.notes && (
+                    <span className="action-notes muted">
+                      <RollText text={a.notes} label={a.name} />
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
+}
 
 /** The Spells box, with each spell linked to its page and a button for the class's whole spell list. */
 function SpellsField({ e }: { e: Entity }) {
@@ -200,6 +244,8 @@ export function CharacterSheet({ e }: { e: Entity }) {
           </p>
         )}
       </section>
+
+      <ActionsCard e={e} />
 
       <section className="card">
         <h3>Skills</h3>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { formatDate } from '../format'
 import { ABILITY_KEYS, type FieldDef, abilityMod } from '../data/schema'
 import { COIN_KINDS, coinsOf } from '../data/character'
-import type { Abilities, Entity, FieldValue, InventoryItem, MonsterGroup } from '../data/types'
+import type { Abilities, CharAction, Entity, FieldValue, InventoryItem, MonsterGroup } from '../data/types'
 import { href } from '../router'
 import { SpeakButton } from './Speech'
 
@@ -77,6 +77,22 @@ export function FieldView({ def, value, byId }: { def: FieldDef; value: FieldVal
               {it.qty !== 1 && `${it.qty} × `}
               {it.name}
               {it.note && <span className="muted"> — {it.note}</span>}
+            </li>
+          ))}
+        </ul>
+      ) : null
+      break
+    }
+    case 'actions': {
+      const list = Array.isArray(value) ? (value as CharAction[]).filter((x) => x.name.trim()) : []
+      body = list.length ? (
+        <ul className="links">
+          {list.map((a, i) => (
+            <li key={i}>
+              <strong>{a.name}</strong>
+              {a.time !== 'Action' && <span className="muted"> ({a.time.toLowerCase()})</span>}
+              {[a.hit, a.damage].filter(Boolean).length > 0 && `: ${[a.hit && (/^[+-]\d+$/.test(a.hit) ? `${a.hit} to hit` : a.hit), a.damage].filter(Boolean).join(', ')}`}
+              {a.notes && <span className="muted"> — {a.notes}</span>}
             </li>
           ))}
         </ul>

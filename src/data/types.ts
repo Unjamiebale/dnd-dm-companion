@@ -50,6 +50,21 @@ export interface InventoryItem {
   note: string
 }
 
+/** When an action is used. */
+export const ACTION_TIMES = ['Action', 'Bonus action', 'Reaction', 'Other'] as const
+export type ActionTime = (typeof ACTION_TIMES)[number]
+
+/** One of a character's actions or attacks, e.g. Longsword: +5 to hit, 1d8+3 slashing. */
+export interface CharAction {
+  name: string
+  time: ActionTime
+  /** To-hit bonus like "+5", or a save like "DC 13 Dex"; empty if neither. */
+  hit: string
+  /** Damage or effect dice, e.g. "1d8+3 slashing". */
+  damage: string
+  notes: string
+}
+
 export interface Coins {
   cp: number
   sp: number
@@ -100,7 +115,7 @@ export interface MapGrid {
   fog?: string
 }
 
-export type FieldValue = string | number | boolean | string[] | MonsterGroup[] | Abilities | InventoryItem[] | Coins | MapGrid | null
+export type FieldValue = string | number | boolean | string[] | MonsterGroup[] | Abilities | InventoryItem[] | CharAction[] | Coins | MapGrid | null
 
 /** Every record inside a campaign (session, NPC, monster, …) has this shape. */
 export interface Entity {

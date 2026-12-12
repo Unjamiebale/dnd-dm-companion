@@ -1,4 +1,4 @@
-import type { Abilities, Coins, Entity, InventoryItem } from './types'
+import type { Abilities, CharAction, Coins, Entity, InventoryItem } from './types'
 
 /** Character sheet rules (SRD 5.2). Pure functions over a character entity's fields. */
 
@@ -152,6 +152,10 @@ export function coinsOf(c: unknown): Coins {
 /** Total wealth in gold pieces (fractions kept). */
 export function totalGp(c: Coins): number {
   return (Object.keys(COPPER) as (keyof Coins)[]).reduce((sum, k) => sum + c[k] * COPPER[k], 0) / 100
+}
+
+export function actions(e: Entity): CharAction[] {
+  return Array.isArray(e.fields.actions) ? (e.fields.actions as CharAction[]) : []
 }
 
 export function inventory(e: Entity): InventoryItem[] {

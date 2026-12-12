@@ -1,7 +1,7 @@
 import { allScenes, findScene, getAdventure, runKey } from '../adventures'
 import type { Adventure, AdvScene } from '../adventures/types'
 import {
-  coins, conditions, exhaustion, hpOf, initiativeBonus, inventory, level, passive, signed, spellcasting, summary, totalGp,
+  actions, coins, conditions, exhaustion, hpOf, initiativeBonus, inventory, level, passive, signed, spellcasting, summary, totalGp,
 } from '../data/character'
 import { getState } from '../data/store'
 import type { AdventureRun, Campaign, Entity, Kind } from '../data/types'
@@ -33,6 +33,12 @@ export function characterLine(e: Entity): string {
   const conds = conditions(e)
   const exh = exhaustion(e)
   const gear = inventory(e).map((i) => (i.qty === 1 ? i.name : `${i.name} ×${i.qty}`))
+  const acts = actions(e)
+    .filter((a) => a.name.trim())
+    .map((a) => {
+      const hit = /^[+-]?\d+$/.test(a.hit.trim()) ? `${signed(Number(a.hit))} to hit` : a.hit
+      return `${a.name}${a.time !== 'Action' ? ` (${a.time.toLowerCase()})` : ''}${[hit, a.damage].some(Boolean) ? ` ${[hit, a.damage].filter(Boolean).join(', ')}` : ''}`
+    })
   const parts = [
     `${e.name} (${summary(e) || `Level ${level(e)}`}${str(e.fields.player) ? `, played by ${str(e.fields.player)}` : ''})`,
     `HP ${hp ?? '?'}/${max ?? '?'}${temp ? ` +${temp} temp` : ''}`,
@@ -43,6 +49,7 @@ export function characterLine(e: Entity): string {
     conds.length ? `conditions: ${conds.join(', ')}` : '',
     exh ? `Exhaustion ${exh}` : '',
     e.fields.inspiration === true ? 'has Heroic Inspiration' : '',
+    acts.length ? `actions: ${acts.join('; ')}` : '',
     gear.length ? `gear: ${gear.join(', ')}` : '',
     `coins: ${totalGp(coins(e))} gp in total`,
   ]

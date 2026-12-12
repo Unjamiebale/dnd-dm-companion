@@ -4,7 +4,8 @@ import { COIN_KINDS, coinsOf } from '../data/character'
 import { optionInfo } from '../data/options'
 import { MicButton } from './Speech'
 import { appendText } from '../tools/speech'
-import type { Abilities, Entity, FieldValue, InventoryItem, MonsterGroup } from '../data/types'
+import { ACTION_TIMES, type Abilities, type ActionTime, type CharAction, type Entity, type FieldValue, type InventoryItem, type MonsterGroup } from '../data/types'
+import { WEAPONS, weaponAction } from '../data/weapons'
 
 interface Props {
   def: FieldDef
@@ -263,6 +264,51 @@ export function FieldInput({ def, value, onChange, entities, selfId, fields = {}
           <button type="button" className="btn secondary small" onClick={() => onChange([...items, { name: '', qty: 1, note: '' }])}>
             + Add item
           </button>
+        </fieldset>
+      )
+    }
+    case 'actions': {
+      const list = Array.isArray(value) ? (value as CharAction[]) : []
+      const update = (i: number, patch: Partial<CharAction>) => onChange(list.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+      return (
+        <fieldset className="field">
+          <legend className="field-label">{def.label}</legend>
+          {list.map((a, i) => (
+            <div className="action-row" key={i}>
+              <input aria-label="Action name" placeholder="Name, e.g. Longsword" value={a.name} onChange={(e) => update(i, { name: e.target.value })} />
+              <select aria-label={`${a.name || 'Action'}: when`} value={a.time} onChange={(e) => update(i, { time: e.target.value as ActionTime })}>
+                {ACTION_TIMES.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+              <button type="button" className="icon-btn" aria-label={`Remove ${a.name || 'action'}`} onClick={() => onChange(list.filter((_, j) => j !== i))}>
+                ×
+              </button>
+              <input className="hit" aria-label={`${a.name || 'Action'}: to hit or DC`} placeholder="+5 or DC 13 Dex" value={a.hit} onChange={(e) => update(i, { hit: e.target.value })} />
+              <input className="dmg" aria-label={`${a.name || 'Action'}: damage`} placeholder="1d8+3 slashing" value={a.damage} onChange={(e) => update(i, { damage: e.target.value })} />
+              <input className="act-note" aria-label={`${a.name || 'Action'}: notes`} placeholder="Notes: range, uses, effects (optional)" value={a.notes} onChange={(e) => update(i, { notes: e.target.value })} />
+            </div>
+          ))}
+          <div className="btn-row">
+            <button type="button" className="btn secondary small" onClick={() => onChange([...list, { name: '', time: 'Action', hit: '', damage: '', notes: '' }])}>
+              + Add action
+            </button>
+            <select
+              className="weapon-pick"
+              aria-label="Add a weapon attack"
+              value=""
+              onChange={(e) => {
+                const w = WEAPONS.find((x) => x.name === e.target.value)
+                if (w) onChange([...list, weaponAction(w, fields)])
+              }}
+            >
+              <option value="">⚔️ Add a weapon…</option>
+              {WEAPONS.map((x) => (
+                <option key={x.name}>{x.name}</option>
+              ))}
+            </select>
+          </div>
+          <p className="hint">Weapons fill in the to-hit and damage from this character’s scores and level (assuming proficiency); change anything you like.</p>
         </fieldset>
       )
     }

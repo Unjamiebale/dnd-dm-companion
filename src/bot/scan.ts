@@ -1,6 +1,6 @@
-import { cleanFields } from '../data/backup'
+import { cleanActions, cleanFields } from '../data/backup'
 import { ABILITY_NAMES, SKILLS } from '../data/character'
-import type { FieldValue, InventoryItem } from '../data/types'
+import { ACTION_TIMES, type FieldValue, type InventoryItem } from '../data/types'
 import { baseUrl } from './local'
 
 /**
@@ -47,8 +47,22 @@ export const SHEET_SCHEMA = closed({
   languages: { type: 'string', description: 'Comma separated' },
   proficiencies: { type: 'string', description: 'Armor, weapon and tool training' },
   features: { type: 'string', description: 'Class features, species traits and feats, one per line, with short descriptions as written' },
-  attacks: { type: 'string', description: 'Weapons and attacks with their bonus and damage, one per line' },
-  spells: { type: 'string', description: 'Cantrips and spells by level, plus spell slots, as written' },
+  actions: {
+    type: 'array',
+    description: 'Every weapon attack and other action on the sheet (attacks, Second Wind, Breath Weapon, Cunning Action…)',
+    items: closed({
+      name: str,
+      time: { type: 'string', enum: [...ACTION_TIMES], description: 'Action, Bonus action, Reaction, or Other' },
+      hit: { type: 'string', description: 'Attack bonus like "+5", or a save like "DC 13 Dex"; "" if none' },
+      damage: { type: 'string', description: 'Damage or healing like "1d8+3 slashing"; "" if none' },
+      notes: { type: 'string', description: 'Range, uses, other effects; "" if none' },
+    }),
+  },
+  spells: {
+    type: 'string',
+    description: 'One line per spell level with the spell names separated by commas, like "Cantrips: Fire Bolt, Light" then "1st (2 slots): Magic Missile, Shield"',
+  },
+  heroic_inspiration: { type: 'boolean', description: 'true if Heroic Inspiration (or Inspiration) is marked' },
   inventory: { type: 'array', items: closed({ name: str, qty: int, note: str }) },
   coins: closed({ cp: int, sp: int, ep: int, gp: int, pp: int }),
   notes: { type: 'string', description: 'Personality, ideals, bonds, flaws, backstory, appearance' },
@@ -60,7 +74,8 @@ Copy what is written into the fields. Don't invent anything: use "" for missing 
 - Ability scores are the scores themselves (like 16), not the modifiers (like +3). If only modifiers are given, leave the score 0.
 - Saving throws, skills and expertise: list only those marked as proficient (filled circles or ticks), or whose bonus shows proficiency.
 - If the class line says something like "Fighter 3 / Wizard 2", class is "Fighter/Wizard" and level is 5.
-- Put attacks into "attacks", one per line like "Longsword +5, 1d8+3 slashing".
+- Put every attack and action into "actions": e.g. {"name": "Longsword", "time": "Action", "hit": "+5", "damage": "1d8+3 slashing", "notes": "two hands: 1d10+3"}. Bonus actions and reactions get that time.
+- Write spells one line per level: "Cantrips: …", then "1st (2 slots): …", "2nd (1 slot): …", with full spell names separated by commas.
 If something is hard to read, give your best reading and mention it in "unreadable".`
 
 export interface ScanResult {
@@ -87,6 +102,7 @@ export function sheetToCharacter(raw: unknown): ScanResult {
     .map((x) => ({ name: s(x.name), qty: Math.max(1, n(x.qty) || 1), note: s(x.note) }))
   const coin = (o.coins && typeof o.coins === 'object' ? o.coins : {}) as Record<string, unknown>
   const cls = [s(o.class), s(o.subclass) && `(${s(o.subclass)})`].filter(Boolean)
+  // Older or looser AI answers may still send attacks as text: keep those in the features.
   const features = [s(o.features), s(o.attacks) && `ATTACKS\n${s(o.attacks)}`].filter(Boolean).join('\n\n')
   const fields = cleanFields('character', {
     player: s(o.player),
@@ -111,8 +127,10 @@ export function sheetToCharacter(raw: unknown): ScanResult {
     languages: s(o.languages),
     proficiencies: s(o.proficiencies),
     features: cls.length > 1 ? `Subclass: ${s(o.subclass)}\n${features}`.trim() : features,
+    actions: cleanActions(Array.isArray(o.actions) ? o.actions : []),
     spells: s(o.spells),
     inventory: inv,
+    inspiration: o.heroic_inspiration === true,
     coins: { cp: Math.max(0, n(coin.cp)), sp: Math.max(0, n(coin.sp)), ep: Math.max(0, n(coin.ep)), gp: Math.max(0, n(coin.gp)), pp: Math.max(0, n(coin.pp)) },
     notes: s(o.notes),
   })

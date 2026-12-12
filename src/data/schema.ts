@@ -19,6 +19,8 @@ export type FieldDef = { key: string; label: string; hint?: string } & (
   /** Several of a fixed list of options, as a string[]. */
   | { type: 'picks'; options: readonly string[] }
   | { type: 'inventory' }
+  /** A character's actions and attacks, as CharAction[]. */
+  | { type: 'actions' }
   | { type: 'coins' }
   /** A battle map; edited on the map's own page, not in the form. */
   | { type: 'grid' }
@@ -80,6 +82,7 @@ export const KIND_DEFS: Record<Kind, KindDef> = {
       { key: 'expertise', label: 'Expertise (double proficiency)', type: 'picks', options: SKILLS.map((s) => s.name) },
       { key: 'spellAbility', label: 'Spellcasting ability', type: 'select', options: ['Intelligence', 'Wisdom', 'Charisma'] },
       { key: 'languages', label: 'Languages', type: 'tags', options: LANGUAGES },
+      { key: 'actions', label: 'Actions & attacks', type: 'actions' },
       { key: 'proficiencies', label: 'Armor, weapon & tool training', type: 'textarea' },
       { key: 'features', label: 'Features & traits', type: 'textarea' },
       { key: 'spells', label: 'Spells', type: 'textarea', hint: 'Prepared spells and slots' },
@@ -294,6 +297,7 @@ export function hasValue(def: FieldDef, value: FieldValue | undefined): boolean 
     case 'monsters':
     case 'picks':
     case 'inventory':
+    case 'actions':
       return Array.isArray(value) && value.length > 0
     case 'coins':
       return typeof value === 'object' && !Array.isArray(value) && Object.values(value).some((n) => typeof n === 'number' && n !== 0)
