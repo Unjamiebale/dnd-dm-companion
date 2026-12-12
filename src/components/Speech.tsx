@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Recognition, canSpeak, recognitionCtor, speak, speechPrefs, stopSpeaking, useSpeaking, voicesFor } from '../tools/speech'
+import { type Recognition, SOFT_VOICE, canSpeak, recognitionCtor, softVoice, speak, speechPrefs, stopSpeaking, useSpeaking, voicesFor } from '../tools/speech'
 
 export function SpeakButton({ text, label = 'Read aloud' }: { text: string; label?: string }) {
   const now = useSpeaking()
@@ -96,7 +96,9 @@ function useVoices(): SpeechSynthesisVoice[] {
 /** Voice, speed and a test button, so a silent phone can be put right. */
 export function SpeechSettings() {
   const prefs = speechPrefs.use()
-  const voices = voicesFor(useVoices())
+  const all = useVoices()
+  const voices = voicesFor(all)
+  const soft = softVoice(all)
   const [status, setStatus] = useState<{ kind: 'ok' | 'error' | 'wait'; text: string } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => {
@@ -140,6 +142,7 @@ export function SpeechSettings() {
       <label className="field">
         <span className="field-label">Voice</span>
         <select value={prefs.voice} onChange={(e) => speechPrefs.set({ ...prefs, voice: e.target.value })}>
+          <option value={SOFT_VOICE}>Soft female voice (recommended)</option>
           <option value="">Phone’s default voice</option>
           {voices.map((v) => (
             <option key={v.voiceURI} value={v.voiceURI}>
@@ -148,6 +151,15 @@ export function SpeechSettings() {
           ))}
         </select>
       </label>
+      {prefs.voice === SOFT_VOICE && (
+        <p className="hint">
+          {soft
+            ? `Using ${soft.name.replace(/\s*\(.*\)/, '')}, read a little slower and warmer.`
+            : 'This phone has no female voice for your language yet, so its default voice reads. '}
+          {(!soft || !/enhanced|premium/i.test(soft.name)) &&
+            ' For the softest sound on iPhone, download Serena or Stephanie (Enhanced): Settings → Accessibility → Spoken Content → Voices → English.'}
+        </p>
+      )}
       <label className="field">
         <span className="field-label">Speed: {prefs.rate.toFixed(1)}×</span>
         <input type="range" min={0.5} max={1.5} step={0.1} value={prefs.rate} onChange={(e) => speechPrefs.set({ ...prefs, rate: Number(e.target.value) })} />

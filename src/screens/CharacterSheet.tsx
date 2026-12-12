@@ -58,12 +58,12 @@ function SpellsField({ e }: { e: Entity }) {
       <div className="btn-row spell-lists">
         {classes.length ? (
           classes.map((c) => (
-            <a key={c} className="btn small secondary" href={href({ name: 'ref', section: 'spells' })} onClick={() => showSpellsFor(c)}>
+            <a key={c} className="btn small secondary" href={href({ name: 'ref', section: 'spells' })} onClick={() => showSpellsFor(c, e.id)}>
               📚 {c} spells
             </a>
           ))
         ) : (
-          <a className="btn small secondary" href={href({ name: 'ref', section: 'spells' })} onClick={() => showSpellsFor('')}>
+          <a className="btn small secondary" href={href({ name: 'ref', section: 'spells' })} onClick={() => showSpellsFor('', e.id)}>
             📚 Spell list
           </a>
         )}

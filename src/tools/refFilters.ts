@@ -7,6 +7,12 @@ export const filters = persisted('dmc.refFilters', NO_FILTERS, (raw) => (raw && 
 export type Filters = ReturnType<typeof filters.get>
 
 /** Open the spell list showing one class's spells ('' for all): call it just before following a link there. */
-export function showSpellsFor(cls: string) {
+export function showSpellsFor(cls: string, characterId?: string) {
   filters.set({ ...filters.get(), query: '', level: '', cls })
+  if (characterId) spellTarget.set({ id: characterId })
 }
+
+/** The character whose spell list was opened last, offered first by "Add to character" on spell pages. */
+export const spellTarget = persisted<{ id: string }>('dmc.spellTarget', { id: '' }, (raw) =>
+  raw && typeof raw === 'object' && typeof (raw as { id?: unknown }).id === 'string' ? { id: (raw as { id: string }).id } : null,
+)

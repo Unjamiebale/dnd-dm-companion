@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AddSpell } from '../components/AddSpell'
 import { RulesDoc } from '../components/RulesDoc'
 import { RulesText } from '../components/RulesText'
 import { SaveToCampaign } from '../components/SaveToCampaign'
@@ -156,7 +157,12 @@ function EntryPage({ section, id }: { section: 'monsters' | 'spells' | 'items' |
               <MonsterActions m={entry as SrdMonster} />
             </>
           )}
-          {section === 'spells' && <SpellCard s={entry as SrdSpell} />}
+          {section === 'spells' && (
+            <>
+              <SpellCard s={entry as SrdSpell} />
+              <AddSpell spell={entry as SrdSpell} />
+            </>
+          )}
           {section === 'conditions' && <RulesText text={(entry as { desc: string }).desc} />}
           {section === 'items' && <ItemCard i={entry as SrdItem} />}
           <p className="hint">Tap any dice or bonus to roll it.</p>
