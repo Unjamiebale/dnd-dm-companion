@@ -537,7 +537,7 @@ button.row:disabled { opacity: 0.5; }
   position: sticky;
   bottom: calc(64px + var(--dock-extra) + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: 1fr 2fr auto;
   gap: 8px;
   padding: 10px 0;
   background: linear-gradient(transparent, var(--bg) 25%);
@@ -1013,3 +1013,28 @@ h1, .brand h1, .entity-name { text-shadow: 0 0 18px rgba(232, 160, 80, 0.25); }
 .action-name { font-weight: bold; color: var(--ink); }
 .action-rolls { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .action-notes { flex-basis: 100%; font-size: 0.85rem; }
+.turn-card { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(232, 193, 112, 0.5), 0 0 18px rgba(232, 160, 80, 0.18); }
+.turn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.turn-head h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.turn-head .stats { display: flex; gap: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.turn-card .chips { margin: 6px 0; }
+.turn-card .link-btn { padding: 10px 0 0; font-size: 0.9rem; }
+.combat-actions { margin: 8px 0; }
+.combat-actions h4 { margin: 10px 0 6px; font-size: 0.85rem; color: var(--gold); font-variant: small-caps; letter-spacing: 0.04em; }
+.monster-action { margin: 0 0 8px; line-height: 1.45; }
+.death-saves { margin: 10px 0; padding: 10px; border: 1px solid #7a2e22; border-radius: 10px; background: rgba(122, 46, 34, 0.15); }
+.death-saves .btn { margin-top: 8px; }
+.death-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pips { display: inline-flex; align-items: center; gap: 4px; }
+.pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); display: inline-block; }
+.pip.ok.on { background: var(--green); border-color: var(--green); }
+.pip.fail.on { background: var(--red); border-color: var(--red); }
+.concentration { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; padding: 10px; border: 1px solid var(--gold); border-radius: 10px; background: rgba(232, 193, 112, 0.08); }
+.chip.dying { border-color: var(--red); color: #ffb4a6; }
+.chip.dead { border-color: var(--red); color: var(--red); }
+.chip.stable { border-color: var(--green); color: var(--green); }
+.chip.conc { border-color: var(--gold); color: var(--gold); }
+.victory { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 12px; background: linear-gradient(180deg, #6a4520, #4f3217); box-shadow: 0 0 16px rgba(232, 160, 80, 0.25); }
+.fight-summary h2 { margin-top: 0; }
+.fight-summary .xp-line { font-size: 1.05rem; }
+.fight-summary .full { width: 100%; margin-top: 10px; }

@@ -61,7 +61,24 @@ function rolledHp(hitDice: string, fallback: number): number {
 
 export function srdToCombatant(m: SrdMonster, hpMode: HpMode): NewCombatant {
   const hp = hpMode === 'rolled' ? rolledHp(m.hd, m.hp) : m.hp
-  return { name: m.name, initMod: abilityModOf(m.ab[1]), hp, maxHp: hp, ac: m.ac, srdId: m.id }
+  return { name: m.name, initMod: abilityModOf(m.ab[1]), hp, maxHp: hp, ac: m.ac, srdId: m.id, xp: m.xp }
+}
+
+/** XP for each challenge rating (SRD 5.2). */
+const CR_XP: Record<string, number> = {
+  '0': 10, '1/8': 25, '1/4': 50, '1/2': 100, '1': 200, '2': 450, '3': 700, '4': 1100, '5': 1800, '6': 2300, '7': 2900, '8': 3900,
+  '9': 5000, '10': 5900, '11': 7200, '12': 8400, '13': 10000, '14': 11500, '15': 13000, '16': 15000, '17': 18000, '18': 20000,
+  '19': 22000, '20': 25000, '21': 33000, '22': 41000, '23': 50000, '24': 62000, '25': 75000, '26': 90000, '27': 105000,
+  '28': 120000, '29': 135000, '30': 155000,
+}
+
+/** XP for a challenge rating written like "1/4", "3" or "CR 5 (1,800 XP)"; 0 if it can't be read. */
+export function xpForCr(cr: unknown): number {
+  const t = String(cr ?? '').trim()
+  const listed = /([\d,]+)\s*XP/i.exec(t)
+  if (listed) return Number(listed[1].replace(/,/g, ''))
+  const m = /(\d+\/\d+|\d+)/.exec(t.replace(/½/, '1/2').replace(/¼/, '1/4').replace(/⅛/, '1/8'))
+  return m ? (CR_XP[m[1]] ?? 0) : 0
 }
 
 /** A monster from a campaign: uses whatever stats the DM filled in. */
@@ -80,6 +97,7 @@ export function entityToCombatant(e: Entity, hpMode: HpMode): NewCombatant {
     maxHp: hp,
     ac: typeof f.ac === 'number' ? f.ac : null,
     monster: { campaignId: e.campaignId, id: e.id },
+    xp: xpForCr(f.cr),
   }
 }
 

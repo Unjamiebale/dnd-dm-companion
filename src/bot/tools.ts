@@ -9,11 +9,12 @@ import type { Coins, Entity, MapToken } from '../data/types'
 import { loadLibrary, loadSrd } from '../srd/srd'
 import { entityToCombatant, srdToCombatant, srdToMonsterFields } from '../srd/convert'
 import {
-  type Combat, type NewCombatant, addCombatants, combatStore, damage, end, heal, ordered, rollInitiative, setTemp, start, step, update,
+  type Combat, type NewCombatant, addCombatants, combatStore, damage, heal, ordered, rollInitiative, setTemp, start, step, summary, update,
 } from '../tools/combat'
 import { type D20Mode, d20Expr } from '../tools/dice'
 import { rollDice } from '../tools/rolls'
 import { characterToCombatant, inCombat, saveCharacter, syncCharacters } from '../tools/party'
+import { finishCombat } from '../tools/combatActions'
 import { walkSpeed } from '../tools/map'
 import { activeMap, mapPicture, moveToken, saveMap, withCombatTokens } from '../tools/mapActions'
 import { combatText, matchName, party, sceneText } from './context'
@@ -497,10 +498,10 @@ export async function runTool(cid: string, call: ToolCall): Promise<ToolOutcome>
       }
       case 'end_combat': {
         const c = combatStore.get()
-        const next = end(c)
-        combatStore.set(next)
-        await syncCharacters(next)
-        return info(`Combat over after ${c.round} round${c.round === 1 ? '' : 's'}.`)
+        const sum = summary(c)
+        await finishCombat()
+        const xp = sum.totalXp ? ` ${sum.totalXp} XP from ${sum.defeated.length} defeated (${sum.each} each for ${sum.players.length}).` : ''
+        return info(`Combat over after ${c.round} round${c.round === 1 ? '' : 's'}.${xp}`)
       }
       case 'change_hp':
         return await changeHp(cid, input)
