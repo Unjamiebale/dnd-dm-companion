@@ -40,9 +40,12 @@ export function Credits() {
           pages, and its tables reformatted, for this app.
         </p>
 
+        <h2>The artifacts</h2>
+        <p>The artifacts marked “DM Companion originals” were written for this app and don’t come from any published book.</p>
+
         <h2>The extra library</h2>
         <p>
-          The extra monsters, spells, magic items, feats, species and backgrounds marked with a source other than the SRD come from{' '}
+          The extra monsters, spells, magic items, feats, species and backgrounds marked with any other source come from{' '}
           <a href="https://open5e.com">Open5e</a>, which collects openly licensed fifth edition material. They were converted to the app’s
           format. They are not official Dungeons &amp; Dragons content, and their publishers do not endorse this app. Each entry names its
           source; the sources are:

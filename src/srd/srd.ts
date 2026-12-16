@@ -245,8 +245,13 @@ export type LibraryKind = 'monsters' | 'spells' | 'items'
 /** The app's own SRD 5.2 entries first, then everything from the extra library. */
 export function loadLibrary<K extends LibraryKind>(kind: K): Promise<SrdData[K]> {
   return memo(`lib-${kind}`, async () => {
-    const [own, more] = await Promise.all([loadSrd(kind), extras<SrdData[K][number]>(kind)])
-    return [...own, ...more] as SrdData[K]
+    const [own, original, more] = await Promise.all([
+      loadSrd(kind),
+      // The app's own artifacts: the SRD has only one. Kept out of loadSrd so random loot never drops them.
+      kind === 'items' ? getJson<SrdItem[]>('artifacts.json').catch(() => []) : [],
+      extras<SrdData[K][number]>(kind),
+    ])
+    return [...own, ...original, ...more] as SrdData[K]
   })
 }
 
@@ -281,8 +286,12 @@ export const useLibrary = <K extends LibraryKind>(kind: K | null) => useLoaded<S
 export const useRules = (on = true) => useLoaded<RulesData>(on ? 'rules' : null, loadRules)
 export const useLibraryIndex = () => useLoaded<LibraryIndex>('index', loadLibraryIndex)
 
+/** The `src` of entries written for this app (public/srd/artifacts.json). */
+export const ORIGINAL = 'original'
+
 /** "SRD 5.2" for the app's own data, otherwise the source's name. */
 export function sourceName(src: string | undefined, index: LibraryIndex | null): string {
   if (!src) return 'SRD 5.2'
+  if (src === ORIGINAL) return 'DM Companion originals'
   return index?.sources.find((s) => s.key === src)?.name ?? src
 }
