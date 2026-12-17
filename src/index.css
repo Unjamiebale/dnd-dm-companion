@@ -879,6 +879,8 @@ p.chips .chip { padding: 4px 12px; }
 /* Scanning character sheets */
 .scan-pick { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 8px; }
 .scan-pick .btn { flex: 1 1 140px; text-align: center; }
+.scan .hint + .hint { margin-top: 8px; }
+.scan .btn.full + .btn.full { margin-top: 10px; }
 .scan-files { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .scan-files li { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
 .scan-files img { width: 56px; height: 72px; object-fit: cover; border-radius: 6px; }

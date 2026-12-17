@@ -56,6 +56,46 @@ describe('scanning a character sheet', () => {
     expect(r.fields.ac).toBeUndefined()
   })
 
+  it('copes with a small local model’s loose answer', () => {
+    const r = sheetToCharacter({
+      name: 'Mo',
+      class: 'Rogue 4',
+      abilities: { STR: '8', Dexterity: 17, con: '+2', Intelligence: { score: 12 } },
+      saving_throws: 'dex, INT',
+      skills: ['stealth', 'Sleight of hand (Dex)', 'Lockpicking'],
+      expertise: ['STEALTH'],
+      spellcasting_ability: 'INT',
+      actions: [{ name: 'Dagger', time: 'bonus action', hit: 5, damage: '1d4+3' }, 'Cunning Action'],
+      inventory: ['Rope', { name: 'Torch', quantity: '3' }],
+      features: ['Sneak Attack 2d6', 'Thieves’ Cant'],
+      languages: ['Common', 'Elvish'],
+      max_hp: '27',
+      armor_class: '15',
+      is_character_sheet: 'true',
+    })
+    expect(r.fields).toMatchObject({
+      class: 'Rogue',
+      level: 4,
+      abilities: { str: 8, dex: 17, con: 14, int: 12, wis: 10, cha: 10 },
+      saves: ['Dexterity', 'Intelligence'],
+      skills: ['Stealth', 'Sleight of Hand'],
+      expertise: ['Stealth'],
+      spellAbility: 'Intelligence',
+      maxHp: 27,
+      ac: 15,
+      languages: 'Common\nElvish',
+    })
+    expect(r.fields.actions).toEqual([
+      { name: 'Dagger', time: 'Bonus action', hit: '+5', damage: '1d4+3', notes: '' },
+      { name: 'Cunning Action', time: 'Action', hit: '', damage: '', notes: '' },
+    ])
+    expect(r.fields.inventory).toEqual([
+      { name: 'Rope', qty: 1, note: '' },
+      { name: 'Torch', qty: 3, note: '' },
+    ])
+    expect(r.fields.features).toBe('Sneak Attack 2d6\nThieves’ Cant')
+  })
+
   it('says so when the picture isn’t a character sheet', () => {
     expect(() => sheetToCharacter({ ...answer, is_character_sheet: false })).toThrow(/doesn’t look like a character sheet/)
   })

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NotFound } from '../components/NotFound'
 import { TopBar } from '../components/TopBar'
-import { type SheetFile, readSheetFile, scanWithClaude, scanWithLocal } from '../bot/scan'
+import { type ScanResult, type SheetFile, readSheetFile, scanWithClaude, scanWithLocal } from '../bot/scan'
 import { CLAUDE_MODELS, botSettings } from '../bot/store'
 import { setDraft } from '../data/draft'
 import { href, navigate } from '../router'
@@ -14,6 +14,9 @@ function reader(s: ReturnType<typeof botSettings.get>) {
   if (s.mode === 'local' && local) return local
   return claude ?? local
 }
+
+/** Size of the offline reader's text recognition, downloaded on first use (see bot/sheet/ocr.ts). */
+const OCR_MB = 7
 
 export function ScanSheet({ cid }: { cid: string }) {
   const { campaign } = useCampaign(cid)
@@ -39,15 +42,17 @@ export function ScanSheet({ cid }: { cid: string }) {
     }
   }
 
-  async function scan() {
-    if (!ai || !files.length) return
+  async function scan(how: 'ai' | 'offline') {
+    if (!files.length || (how === 'ai' && !ai)) return
     setError(null)
-    setBusy(`Reading the sheet with ${ai.label}… this can take a minute.`)
+    setBusy(how === 'offline' ? 'Reading the sheet on this phone…' : `Reading the sheet with ${ai!.label}… this can take a minute.`)
     try {
-      const r =
-        ai.kind === 'claude'
-          ? await scanWithClaude(settings.claudeKey, settings.claudeModel, files)
-          : await scanWithLocal(settings.localUrl, settings.localModel, files)
+      let r: ScanResult
+      if (how === 'offline') {
+        const { scanOffline } = await import('../bot/sheet/offline')
+        r = await scanOffline(files, setBusy)
+      } else if (ai!.kind === 'claude') r = await scanWithClaude(settings.claudeKey, settings.claudeModel, files)
+      else r = await scanWithLocal(settings.localUrl, settings.localModel, files, setBusy)
       const check = r.unreadable ? `\n\nCHECK (the scan wasn’t sure about): ${r.unreadable}` : ''
       setDraft({ kind: 'character', name: r.name, fields: { ...r.fields, notes: `${String(r.fields.notes ?? '')}${check}`.trim() } })
       navigate({ name: 'entityNew', cid, kind: 'character' })
@@ -62,23 +67,27 @@ export function ScanSheet({ cid }: { cid: string }) {
       <TopBar back={{ name: 'list', cid, kind: 'character' }} title="Scan a sheet" />
       <main className="page scan">
         <p>
-          Take a photo of a character sheet (any layout, even handwritten), or pick a PDF, and the app fills in a new character for you to
-          check before saving.
+          Take a photo of a character sheet, or pick a PDF, and the app fills in a new character for you to check before saving.
         </p>
 
-        {!ai ? (
-          <p className="notice error">
-            Reading sheets needs an AI. Add your Claude API key, or set up a local AI that can see pictures, in{' '}
-            <a href={href({ name: 'botSettings' })}>Bot DM settings</a>. You can still <a href={href({ name: 'entityNew', cid, kind: 'character' })}>type a character in</a>.
+        {ai ? (
+          <p className="hint">
+            ✨ <b>Any sheet</b> (any layout, even handwritten) is read by {ai.label}.{' '}
+            {ai.kind === 'claude'
+              ? 'The pictures go to Anthropic with your key; a sheet usually costs a few pence.'
+              : 'The pictures go only to your own computer. Models that can’t see pictures get the words read off them by the phone.'}
           </p>
         ) : (
           <p className="hint">
-            It will be read by {ai.label}.{' '}
-            {ai.kind === 'claude'
-              ? 'The pictures go to Anthropic with your key; a sheet usually costs a few pence.'
-              : 'The pictures go only to your own computer. The model must be one that can see images, and PDFs need a screenshot instead.'}
+            ✨ To read <b>any sheet</b> (any layout, even handwritten), add your Claude API key or a local AI in{' '}
+            <a href={href({ name: 'botSettings' })}>Bot DM settings</a>. You can also <a href={href({ name: 'entityNew', cid, kind: 'character' })}>type a character in</a>.
           </p>
         )}
+        <p className="hint">
+          📴 <b>The official 5e sheet</b> (the classic Wizards of the Coast one) can be read right here on the phone, with no AI and no internet: a
+          filled-in PDF exactly, or a clear photo of a typed or printed sheet. The first photo needs internet once to download the reader (about{' '}
+          {OCR_MB} MB).
+        </p>
 
         <div className="scan-pick">
           <label className="btn">
@@ -108,8 +117,13 @@ export function ScanSheet({ cid }: { cid: string }) {
 
         {error && <p className="notice error">{error}</p>}
         {busy && <p className="notice">{busy}</p>}
-        <button type="button" className="btn full" disabled={!ai || !files.length || !!busy} onClick={() => void scan()}>
-          ✨ Read the sheet
+        {ai && (
+          <button type="button" className="btn full" disabled={!files.length || !!busy} onClick={() => void scan('ai')}>
+            ✨ Read the sheet
+          </button>
+        )}
+        <button type="button" className={`btn full${ai ? ' secondary' : ''}`} disabled={!files.length || !!busy} onClick={() => void scan('offline')}>
+          📴 Read offline (official sheet)
         </button>
       </main>
     </>

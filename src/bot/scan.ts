@@ -1,7 +1,7 @@
 import { cleanActions, cleanFields } from '../data/backup'
 import { ABILITY_NAMES, SKILLS } from '../data/character'
 import { ACTION_TIMES, type FieldValue, type InventoryItem } from '../data/types'
-import { baseUrl } from './local'
+import { baseUrl, blockedAsMixedContent } from './local'
 
 /**
  * Reading a photo or PDF of a character sheet into a new character, with the user's own Claude key
@@ -84,32 +84,89 @@ export interface ScanResult {
   unreadable: string
 }
 
-const s = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
-const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : 0)
+/**
+ * Text from whatever the AI sent: small local models send lists, objects or numbers where text was
+ * asked for, so those are turned into lines.
+ */
+const s = (v: unknown): string => {
+  if (typeof v === 'string') return v.trim()
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v)
+  if (Array.isArray(v)) return v.map(s).filter(Boolean).join('\n')
+  if (v && typeof v === 'object') {
+    return Object.entries(v)
+      .map(([k, x]) => (s(x) ? `${k}: ${s(x)}` : ''))
+      .filter(Boolean)
+      .join('\n')
+  }
+  return ''
+}
+/** A whole number, also from text like "16", "+3" or "30 ft.". */
+const n = (v: unknown): number => {
+  if (typeof v === 'number' && Number.isFinite(v)) return Math.trunc(v)
+  if (typeof v === 'string') {
+    const m = v.replace(/[−–]/g, '-').match(/[-+]?\d+/)
+    return m ? parseInt(m[0], 10) : 0
+  }
+  return 0
+}
 const pos = (v: unknown) => (n(v) > 0 ? n(v) : null)
+const key = (t: string) => t.toLowerCase().replace(/[^a-z]/g, '')
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : typeof v === 'string' && v.trim() ? v.split(/[,;\n]/) : [])
+
+/** "STR", "strength save", "Str" → "Strength". */
+function abilityName(v: unknown): string | null {
+  const k = key(s(v)).slice(0, 3)
+  return ABILITY_NAMES.find((a) => a.toLowerCase().startsWith(k) && k.length === 3) ?? null
+}
+/** "sleight of hand (dex)", "AnimalHandling" → the skill's proper name. */
+function skillName(v: unknown): string | null {
+  const k = key(s(v).replace(/\(.*\)/, ''))
+  return SKILLS.find((x) => key(x.name) === k)?.name ?? (k.length >= 4 ? (SKILLS.find((x) => key(x.name).startsWith(k))?.name ?? null) : null)
+}
+function actionTime(v: unknown): string {
+  const k = key(s(v))
+  return k.startsWith('bonus') ? 'Bonus action' : k.startsWith('reaction') ? 'Reaction' : k === '' || k.startsWith('action') || k === '1action' ? 'Action' : 'Other'
+}
 
 /** The AI's answer as character fields, cleaned like a backup so nothing odd gets in. */
 export function sheetToCharacter(raw: unknown): ScanResult {
   const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  if (o.is_character_sheet === false) throw new Error('That doesn’t look like a character sheet. Try a clearer photo of the whole page.')
-  const ab = (o.abilities && typeof o.abilities === 'object' ? o.abilities : {}) as Record<string, unknown>
-  const score = (k: string) => (n(ab[k]) >= 1 && n(ab[k]) <= 30 ? n(ab[k]) : 10)
+  if (o.is_character_sheet === false || o.is_character_sheet === 'false') throw new Error('That doesn’t look like a character sheet. Try a clearer photo of the whole page.')
+  // Ability scores under any name: str, STR, strength, Strength score…
+  const ab: Record<string, unknown> = {}
+  for (const [k, x] of Object.entries(o.abilities && typeof o.abilities === 'object' ? o.abilities : {})) {
+    const a = abilityName(k)
+    if (a) ab[a.slice(0, 3).toLowerCase()] = x && typeof x === 'object' ? ((x as Record<string, unknown>).score ?? (x as Record<string, unknown>).value) : x
+  }
+  const score = (k: string) => {
+    // "+2" is a modifier, not a score: the score is about 10 + twice that.
+    if (typeof ab[k] === 'string' && /^\s*[+−-]/.test(ab[k])) return Math.min(30, Math.max(1, 10 + 2 * n(ab[k])))
+    return n(ab[k]) >= 1 && n(ab[k]) <= 30 ? n(ab[k]) : 10
+  }
   const maxHp = pos(o.max_hp)
   const cur = pos(o.current_hp)
-  const inv: InventoryItem[] = (Array.isArray(o.inventory) ? o.inventory : [])
-    .map((x) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {}))
+  const inv: InventoryItem[] = list(o.inventory)
+    .map((x) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : { name: s(x) }))
     .filter((x) => s(x.name))
-    .map((x) => ({ name: s(x.name), qty: Math.max(1, n(x.qty) || 1), note: s(x.note) }))
+    .map((x) => ({ name: s(x.name), qty: Math.max(1, n(x.qty ?? x.quantity) || 1), note: s(x.note ?? x.notes) }))
   const coin = (o.coins && typeof o.coins === 'object' ? o.coins : {}) as Record<string, unknown>
-  const cls = [s(o.class), s(o.subclass) && `(${s(o.subclass)})`].filter(Boolean)
+  // "Fighter 3" in the class with no level of its own.
+  let className = s(o.class)
+  let level = n(o.level)
+  const lv = className.match(/^(.*?)\s*(?:level|lvl)?\s*(\d+)$/i)
+  if (lv && !/\//.test(className)) {
+    className = lv[1].trim()
+    if (!level) level = parseInt(lv[2], 10)
+  }
+  const cls = [className, s(o.subclass) && `(${s(o.subclass)})`].filter(Boolean)
   // Older or looser AI answers may still send attacks as text: keep those in the features.
   const features = [s(o.features), s(o.attacks) && `ATTACKS\n${s(o.attacks)}`].filter(Boolean).join('\n\n')
   const fields = cleanFields('character', {
     player: s(o.player),
     species: s(o.species),
     lineage: s(o.lineage),
-    class: s(o.class),
-    level: Math.min(20, Math.max(1, n(o.level) || 1)),
+    class: className,
+    level: Math.min(20, Math.max(1, level || 1)),
     background: s(o.background),
     alignment: s(o.alignment),
     ac: pos(o.armor_class),
@@ -120,17 +177,24 @@ export function sheetToCharacter(raw: unknown): ScanResult {
     hitDice: s(o.hit_dice),
     speed: s(o.speed),
     abilities: { str: score('str'), dex: score('dex'), con: score('con'), int: score('int'), wis: score('wis'), cha: score('cha') },
-    saves: Array.isArray(o.saving_throws) ? o.saving_throws : [],
-    skills: Array.isArray(o.skills) ? o.skills : [],
-    expertise: Array.isArray(o.expertise) ? o.expertise : [],
-    spellAbility: s(o.spellcasting_ability),
+    saves: [...new Set(list(o.saving_throws).map(abilityName).filter(Boolean))],
+    skills: [...new Set(list(o.skills).map(skillName).filter(Boolean))],
+    expertise: [...new Set(list(o.expertise).map(skillName).filter(Boolean))],
+    spellAbility: (['Intelligence', 'Wisdom', 'Charisma'] as string[]).includes(abilityName(o.spellcasting_ability) ?? '') ? abilityName(o.spellcasting_ability) : '',
     languages: s(o.languages),
     proficiencies: s(o.proficiencies),
     features: cls.length > 1 ? `Subclass: ${s(o.subclass)}\n${features}`.trim() : features,
-    actions: cleanActions(Array.isArray(o.actions) ? o.actions : []),
+    actions: cleanActions(
+      list(o.actions).map((x) => {
+        if (!x || typeof x !== 'object') return { name: s(x), time: 'Action' }
+        const a = x as Record<string, unknown>
+        const hit = typeof a.hit === 'number' ? `${a.hit >= 0 ? '+' : ''}${a.hit}` : s(a.hit ?? a.to_hit ?? a.attack_bonus)
+        return { name: s(a.name), time: actionTime(a.time), hit, damage: s(a.damage), notes: s(a.notes) }
+      }),
+    ),
     spells: s(o.spells),
     inventory: inv,
-    inspiration: o.heroic_inspiration === true,
+    inspiration: o.heroic_inspiration === true || o.heroic_inspiration === 'true',
     coins: { cp: Math.max(0, n(coin.cp)), sp: Math.max(0, n(coin.sp)), ep: Math.max(0, n(coin.ep)), gp: Math.max(0, n(coin.gp)), pp: Math.max(0, n(coin.pp)) },
     notes: s(o.notes),
   })
@@ -188,17 +252,31 @@ export async function scanWithClaude(key: string, model: string, files: SheetFil
   return sheetToCharacter(parseJsonReply(text))
 }
 
-/** Local servers (Ollama, LM Studio) take pictures as data URLs; PDFs aren't supported there. */
-export async function scanWithLocal(url: string, model: string, files: SheetFile[]): Promise<ScanResult> {
-  if (files.some((f) => f.kind === 'pdf')) throw new Error('The local AI can read photos but not PDFs. Take a screenshot or photo of each page instead.')
-  const base = baseUrl(url)
+/** An outline of the answer, which small local models follow much better than a list of keys. */
+function outline(schema: Record<string, unknown>): unknown {
+  const t = schema.type
+  if (t === 'object') return Object.fromEntries(Object.entries(schema.properties as Record<string, Record<string, unknown>>).map(([k, v]) => [k, outline(v)]))
+  if (t === 'array') {
+    const items = schema.items as Record<string, unknown>
+    return items.type === 'object' ? [outline(items)] : []
+  }
+  return t === 'integer' ? 0 : t === 'boolean' ? (schema === SHEET_SCHEMA.properties.is_character_sheet ? true : false) : ''
+}
+const LOCAL_PROMPT = `${PROMPT}
+
+Answer with only one JSON object shaped exactly like this (fill in the values; keep every key):
+${JSON.stringify(outline(SHEET_SCHEMA))}`
+
+class NoPictures extends Error {}
+
+/** One request to the local model; throws NoPictures if it says it can't look at images. */
+async function askLocal(base: string, model: string, prompt: string, images: { mediaType: string; data: string }[]): Promise<Record<string, unknown>> {
   const messages = [
     {
       role: 'user',
-      content: [
-        { type: 'text', text: `${PROMPT}\n\nAnswer with only a JSON object with these keys: ${Object.keys(SHEET_SCHEMA.properties).join(', ')}.` },
-        ...files.map((f) => ({ type: 'image_url', image_url: { url: `data:${f.mediaType};base64,${f.data}` } })),
-      ],
+      content: images.length
+        ? [{ type: 'text', text: prompt }, ...images.map((f) => ({ type: 'image_url', image_url: { url: `data:${f.mediaType};base64,${f.data}` } }))]
+        : prompt,
     },
   ]
   const post = (withFormat: boolean) =>
@@ -209,30 +287,92 @@ export async function scanWithLocal(url: string, model: string, files: SheetFile
         model,
         messages,
         stream: false,
+        temperature: 0,
         ...(withFormat ? { response_format: { type: 'json_schema', json_schema: { name: 'character_sheet', schema: SHEET_SCHEMA, strict: true } } } : {}),
       }),
     })
+  const noPics = (detail: string) => images.length > 0 && /image|vision|multimodal|missing data required/i.test(detail)
   let res: Response
   try {
     res = await post(true)
-    if (res.status === 400) res = await post(false)
-  } catch {
+    if (res.status === 400) {
+      const detail = await res.text().catch(() => '')
+      if (noPics(detail)) throw new NoPictures(detail)
+      res = await post(false)
+    }
+  } catch (err) {
+    if (err instanceof NoPictures) throw err
+    if (blockedAsMixedContent(base)) throw new Error('Safari blocks plain http:// addresses from this app. Use an https:// address (see the setup steps in Bot DM settings).')
     throw new Error(`Couldn’t reach the local AI at ${base}. Check it is running and the address in Bot DM settings.`)
   }
   if (!res.ok) {
     const detail = (await res.text().catch(() => '')).slice(0, 300)
-    throw new Error(
-      /image|vision|multimodal/i.test(detail)
-        ? `This local model can’t look at pictures. Use one that can, such as llava or gemma3. (${detail})`
-        : `The local AI answered ${res.status}: ${detail || res.statusText}`,
-    )
+    if (noPics(detail)) throw new NoPictures(detail)
+    throw new Error(`The local AI answered ${res.status}: ${detail || res.statusText}`)
   }
   const data = (await res.json()) as { choices?: { message?: { content?: string | null } }[] }
-  return sheetToCharacter(parseJsonReply(data.choices?.[0]?.message?.content ?? ''))
+  const parsed = parseJsonReply(data.choices?.[0]?.message?.content ?? '')
+  return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
+}
+
+/** An answer with nothing in it: the model most likely couldn't see the pictures. */
+const blank = (a: Record<string, unknown>) => a.is_character_sheet === false || (!s(a.name) && !s(a.class) && !n(a.max_hp) && !n(a.armor_class))
+
+/**
+ * Any character sheet, read by a model on the user's own computer (Ollama, LM Studio…). Photos are
+ * sent as pictures; PDFs as pictures of their pages plus their exact text. Models that can't see
+ * pictures get the words read off them on the phone instead, so any model can do it.
+ */
+export async function scanWithLocal(url: string, model: string, files: SheetFile[], status: (text: string) => void = () => {}): Promise<ScanResult> {
+  const base = baseUrl(url)
+  const images: { mediaType: string; data: string; textKnown?: boolean }[] = []
+  const texts: string[] = []
+  for (const f of files) {
+    if (f.kind === 'image') {
+      images.push(f)
+      continue
+    }
+    status('Opening the PDF…')
+    const { openPdf, pdfText, renderPage } = await import('./sheet/pdf')
+    const doc = await openPdf(f.data)
+    const text = await pdfText(doc)
+    if (text.trim()) texts.push(text)
+    for (let p = 1; p <= Math.min(doc.numPages, 4); p++) {
+      const { canvas } = await renderPage(doc, p, 1600)
+      const u = canvas.toDataURL('image/jpeg', 0.85)
+      images.push({ mediaType: 'image/jpeg', data: u.slice(u.indexOf(',') + 1), textKnown: text.trim().length >= 200 })
+    }
+  }
+  const pdfHint = texts.length ? `\n\nThe text inside the PDF (exact; prefer it to the pictures):\n${texts.join('\n\n')}` : ''
+
+  status(`Reading the sheet with your local AI (${model})… this can take a few minutes.`)
+  let answer: Record<string, unknown> | null = null
+  try {
+    answer = await askLocal(base, model, LOCAL_PROMPT + pdfHint, images)
+  } catch (err) {
+    if (!(err instanceof NoPictures)) throw err
+  }
+  if (answer && !blank(answer)) return sheetToCharacter(answer)
+
+  // The model can't see pictures (or saw nothing): read the words on the phone and send those.
+  const toRead = images.filter((i) => !i.textKnown)
+  if (!toRead.length && !texts.length) return sheetToCharacter(answer ?? {})
+  const { browserOcr, fileGray } = await import('./sheet/ocr')
+  const ocr = browserOcr(status)
+  const pages: string[] = []
+  for (const [i, img] of toRead.entries()) {
+    status(`This model can’t see pictures, so the phone is reading the words first (page ${i + 1} of ${toRead.length})…`)
+    pages.push((await ocr.plain(await fileGray(img.mediaType, img.data))).trim())
+  }
+  const ocrText = pages.filter(Boolean).length ? `\n\nThe words read off the pictures (by OCR, so expect slips; ticked boxes can't be seen):\n${pages.join('\n\n--- next page ---\n\n')}` : ''
+  if (!ocrText && !pdfHint) throw new Error('No words could be read from those pictures. Try a sharper, brighter photo.')
+  status(`Reading the sheet’s words with your local AI (${model})…`)
+  const prompt = LOCAL_PROMPT.replace('These pictures are', 'The text below comes from') + pdfHint + ocrText
+  return sheetToCharacter(await askLocal(base, model, prompt.slice(0, 60000), []))
 }
 
 /** Read a picked file, shrinking photos so they upload quickly and cost less. */
-export async function readSheetFile(file: File, maxSide = 1600): Promise<SheetFile> {
+export async function readSheetFile(file: File, maxSide = 2000): Promise<SheetFile> {
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
     if (file.size > 20 * 1024 * 1024) throw new Error(`${file.name} is over 20 MB; that's too big to send.`)
     return { kind: 'pdf', mediaType: 'application/pdf', data: await toBase64(file), name: file.name }

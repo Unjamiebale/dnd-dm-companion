@@ -133,6 +133,14 @@ SOFTWARE.`}
           The scripted Bot DM’s oracle, events, places, rumours, random fights and rules summaries are original to this app (the rules summaries are written in our own words from SRD 5.2). Claude AI mode uses the Anthropic TypeScript SDK
           (Apache License 2.0) with your own API key, which stays on this phone. Scanned character sheets are sent only to the AI you chose (Claude, or your own computer) and are not kept.
         </p>
+
+        <h2>Reading character sheets offline</h2>
+        <p className="muted">
+          The offline sheet reader uses <a href="https://mozilla.github.io/pdf.js/">PDF.js</a> by Mozilla and{' '}
+          <a href="https://github.com/naptha/tesseract.js">Tesseract.js</a> with the Tesseract OCR engine and its English language data, all
+          under the Apache License 2.0. They run on this phone; nothing is sent anywhere. It knows the layout of the official fifth edition
+          character sheet by where its boxes are (the sheet itself is © Wizards of the Coast, who allow it to be photocopied for personal use).
+        </p>
       </main>
     </>
   )
