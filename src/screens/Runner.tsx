@@ -4,8 +4,9 @@ import { RulesText } from '../components/RulesText'
 import { SpeakButton } from '../components/Speech'
 import { TopBar } from '../components/TopBar'
 import { allScenes, findScene, getAdventure, runKey } from '../adventures'
+import { adventureMap, mapName } from '../adventures/maps'
 import type { Adventure } from '../adventures/types'
-import { updateAdventureRun } from '../data/store'
+import { saveEntity, updateAdventureRun } from '../data/store'
 import type { AdventureRun, Entity, Kind, MonsterGroup } from '../data/types'
 import { href, navigate } from '../router'
 import { entityToCombatant } from '../srd/convert'
@@ -39,7 +40,7 @@ function Missing({ cid, started }: { cid: string; started: boolean }) {
 }
 
 export function Runner({ cid, scene: sceneId }: { cid: string; scene?: string }) {
-  const { campaign, byId, run, adv } = useRun(cid)
+  const { campaign, byId, entities, run, adv } = useRun(cid)
   const ref = adv && run ? (findScene(adv, sceneId ?? run.scene) ?? allScenes(adv)[0]) : undefined
   const id = ref?.scene.id
 
@@ -79,6 +80,8 @@ export function Runner({ cid, scene: sceneId }: { cid: string; scene?: string })
             📍 <a href={link(place)}>{place.name}</a>
           </p>
         )}
+
+        <FullMap cid={cid} adv={adv} run={run} entities={entities} byId={byId} />
 
         {scene.read && scene.read.length > 0 && (
           <section className="read-aloud">
@@ -163,6 +166,46 @@ export function Runner({ cid, scene: sceneId }: { cid: string; scene?: string })
           )}
         </section>
       </main>
+    </>
+  )
+}
+
+/** A link to the adventure's full map, or a button to add it to a campaign started before the maps existed. */
+function FullMap({ cid, adv, run, entities, byId }: { cid: string; adv: Adventure; run: AdventureRun; entities: Entity[]; byId: Map<string, Entity> }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const name = mapName(adv)
+  const have = entities.find((e) => e.kind === 'map' && e.name === name)
+  if (have)
+    return (
+      <p className="muted">
+        🧭 <a href={href({ name: 'entity', cid, kind: 'map', id: have.id })}>Full map</a>
+      </p>
+    )
+  const id = (kind: Kind, key: string) => run.keys[runKey(kind, key)] ?? ''
+  const map = adventureMap(adv, (key) => byId.get(id('monster', key))?.name ?? adv.monsters.find((m) => m.key === key)?.name ?? key)
+  if (!map) return null
+  const add = async () => {
+    setBusy(true)
+    try {
+      const e = await saveEntity({
+        campaignId: cid,
+        kind: 'map',
+        name,
+        fields: { width: map.width, height: map.height, location: id('location', map.location), grid: map.grid, notes: map.notes },
+      })
+      navigate({ name: 'entity', cid, kind: 'map', id: e.id })
+    } catch (err) {
+      setError(errorText(err))
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <button type="button" className="btn secondary small" disabled={busy} onClick={add}>
+        🧭 Add the full map of this adventure
+      </button>
+      {error && <p className="notice error">{error}</p>}
     </>
   )
 }

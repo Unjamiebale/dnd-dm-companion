@@ -81,6 +81,7 @@ export function MapBoard({ entity, entities }: { entity: Entity; entities: Entit
   const combat = combatStore.use()
   const monsters = useLibrary('monsters')
   const svg = useRef<SVGSVGElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
   const painting = useRef(false)
   // The box being dragged, kept in a ref too so a quick release still sees where it ended.
   const dragRef = useRef<{ a: Pt; b: Pt } | null>(null)
@@ -295,6 +296,25 @@ export function MapBoard({ entity, entities }: { entity: Entity; entities: Entit
 
   const W = grid.w * cell
   const H = grid.h * cell
+  // A big map with fog opens on the part the players can see (where an adventure's map starts).
+  const centred = useRef('')
+  useEffect(() => {
+    const box = scroller.current
+    if (!box || !grid.fog || centred.current === entity.id) return
+    centred.current = entity.id
+    let n = 0
+    let sx = 0
+    let sy = 0
+    for (let i = 0; i < grid.fog.length; i++) {
+      if (grid.fog[i] !== '0') continue
+      n++
+      sx += i % grid.w
+      sy += Math.floor(i / grid.w)
+    }
+    if (!n) return
+    box.scrollLeft = Math.max(0, (sx / n + 0.5) * cell - box.clientWidth / 2)
+    box.scrollTop = Math.max(0, (sy / n + 0.5) * cell - box.clientHeight / 2)
+  }, [entity.id, grid.fog, grid.w, cell])
   const pathPoints = path.map((i) => `${(i % grid.w) * cell + cell / 2},${Math.floor(i / grid.w) * cell + cell / 2}`).join(' ')
 
   // One path per kind of tile keeps big maps (up to 100 × 100) quick to draw.
@@ -464,7 +484,7 @@ export function MapBoard({ entity, entities }: { entity: Entity; entities: Entit
         {!players && mode === 'tokens' && (token ? `Tap a square to put ${token.label} there.` : 'Tap a token to pick it up.')}
       </div>
 
-      <div className="map-scroll">
+      <div className="map-scroll" ref={scroller}>
         <svg
           ref={svg}
           width={W}

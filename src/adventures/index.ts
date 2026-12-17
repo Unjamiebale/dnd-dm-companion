@@ -4,6 +4,7 @@ import type { SrdItem, SrdMonster } from '../srd/srd'
 import { bell } from './bell'
 import { ember } from './ember'
 import { HOLIDAY_ADVENTURES } from './holidays/index'
+import { adventureMap } from './maps'
 import type { AdvChapter, AdvScene, Adventure } from './types'
 
 export const ADVENTURES: Adventure[] = [bell, ember, ...HOLIDAY_ADVENTURES]
@@ -107,6 +108,13 @@ export function buildCampaign(
       tactics: e.tactics,
       treasure: (e.treasure ?? []).map((k) => idOf('item', k)),
     })
+  }
+  const map = adventureMap(adv, (key) => {
+    const m = adv.monsters.find((x) => x.key === key)
+    return m?.name ?? srd.monsters.find((x) => x.id === m?.srd)?.name ?? key
+  })
+  if (map) {
+    add('map', null, map.name, { width: map.width, height: map.height, location: idOf('location', map.location), grid: map.grid, notes: map.notes })
   }
   add('note', null, 'Adventure background (DM only)', { pinned: true, tags: 'adventure, lore', body: adv.background })
   add('note', null, 'How to run this adventure', { pinned: true, tags: 'adventure', body: adv.running })

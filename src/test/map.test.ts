@@ -68,7 +68,7 @@ describe('map helpers', () => {
 
   it('cleans up bad saved maps', () => {
     expect(reviveGrid('nope')).toBeNull()
-    const g = reviveGrid({ w: 4, h: 4, tiles: '#Z', tokens: [{ id: 't', x: 9, y: 9, color: 'red' }, { bad: true }] })!
+    const g = reviveGrid({ w: 4, h: 4, tiles: '#%', tokens: [{ id: 't', x: 9, y: 9, color: 'red' }, { bad: true }] })!
     expect(g.tiles).toBe('#' + '.'.repeat(15))
     expect(g.tokens).toHaveLength(1)
     expect(g.tokens[0]).toMatchObject({ x: 3, y: 3, color: '#e8c170', speed: 30 })
