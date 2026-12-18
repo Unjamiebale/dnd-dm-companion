@@ -66,7 +66,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,json}'],
         // The PDF reader is precached; the text recognition (7 MB) is kept once it's first used.
-        globIgnores: ['ocr/**'],
+        globIgnores: ['ocr/**', 'home-server/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {

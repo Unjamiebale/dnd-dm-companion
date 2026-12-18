@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TopBar } from '../components/TopBar'
 import { testClaude } from '../bot/claude'
 import { baseUrl, blockedAsMixedContent, listLocalModels } from '../bot/local'
 import { type BotSettings as Settings, CLAUDE_MODELS, botSettings } from '../bot/store'
 import type { BotMode } from '../bot/types'
 import { SpeechSettings } from '../components/Speech'
+import { useHomeServer } from '../bot/home'
 
 const MODES: { mode: BotMode; title: string; text: string }[] = [
   { mode: 'scripted', title: '📜 Scripted (offline)', text: 'Free and works anywhere. Reads out adventures, offers choices, asks for checks and starts fights. Answers rules, spell, monster and party questions, rolls dice, and has an oracle for the rest. Type “help” to see what it understands.' },
@@ -19,6 +20,11 @@ export function BotSettings() {
   const [working, setWorking] = useState(false)
   const [models, setModels] = useState<string[]>([])
   const [showKey, setShowKey] = useState(false)
+  const home = useHomeServer()
+  // Opened from the home server with no address yet: its AI is the obvious one.
+  useEffect(() => {
+    if (home && !s.localUrl.trim()) botSettings.set({ ...botSettings.get(), localUrl: home.url })
+  }, [home, s.localUrl])
 
   const run = async (job: () => Promise<string>) => {
     setWorking(true)
@@ -105,6 +111,16 @@ export function BotSettings() {
         {s.mode === 'local' && (
           <section className="card">
             <h3>Local AI</h3>
+            {home && (
+              <div className="notice ok">
+                <p>You opened the app from the home server on your computer, so it can use that computer’s AI.</p>
+                {baseUrl(s.localUrl) !== baseUrl(home.url) && (
+                  <button type="button" className="btn" onClick={() => (set({ localUrl: home.url }), setStatus(null))}>
+                    Use this computer’s AI
+                  </button>
+                )}
+              </div>
+            )}
             <label className="field">
               <span className="field-label">Address of the computer’s AI server</span>
               <input
@@ -163,7 +179,8 @@ export function BotSettings() {
             <p>
               This app is served over https. Chrome and Edge (Android or a computer) can talk to the computer’s plain http:// address once you allow
               it; Safari, and every browser on iPhone and iPad, can’t. For those, <strong>Tailscale</strong> (free) gives your computer a private
-              https address. Do steps 1 and 2, then step 3 <em>or</em> step 4.
+              https address. Or, easiest on iPhone, the <strong>home server</strong> (step 5) serves this app over plain http from the computer itself.
+              Do step 1, then step 5 on its own, or step 2 and then step 3 <em>or</em> step 4.
             </p>
             <h3>1. Install a model server on the computer</h3>
             <p>
@@ -206,10 +223,46 @@ export function BotSettings() {
                 <strong>Connect and find models</strong>.
               </li>
             </ol>
+            <h3>5. iPhone over plain http: the home server</h3>
+            <p>
+              A small program for the computer that serves this app over http on your Wi-Fi and passes its AI calls to Ollama. Nothing else to set
+              up: no Tailscale, and step 2 isn’t needed.
+            </p>
+            <ol>
+              <li>
+                Install <strong>Node.js</strong> (the LTS version) from nodejs.org.
+              </li>
+              <li>
+                On the computer, download{' '}
+                <a href={`${import.meta.env.BASE_URL}home-server/dm-home-server.mjs`} download="dm-home-server.mjs">
+                  dm-home-server.mjs
+                </a>{' '}
+                into a folder of its own (it saves a copy of the app next to itself).
+              </li>
+              <li>
+                Open a terminal in that folder and run <code>node dm-home-server.mjs</code>. If Windows asks whether Node.js may use private
+                networks, say yes. Keep the window open while you play.
+              </li>
+              <li>
+                It prints an address like <code>http://my-pc.local:8080</code>. Open it in Safari on the iPhone (same Wi-Fi), then Share → Add to
+                Home Screen.
+              </li>
+              <li>
+                In that copy, open Bot DM settings, choose Local AI, and tap <strong>Connect and find models</strong>.
+              </li>
+            </ol>
+            <p className="hint">
+              The home copy keeps its own characters and campaigns, separate from the app you installed from the internet. Move them across with
+              Backup (export here, import there). Always use the same address, because a different address starts empty. The home copy needs the
+              computer on, and doesn’t install for offline play away from home.
+            </p>
             <h3>Using LM Studio instead</h3>
             <p>
               In LM Studio’s Developer tab, start the server and turn on <strong>Enable CORS</strong>. It listens on port 1234, so use{' '}
               <code>192.168.1.20:1234</code>, or run <code>tailscale serve --bg 1234</code> instead.
+            </p>
+            <p className="hint">
+              With the home server, run <code>node dm-home-server.mjs --ai http://127.0.0.1:1234</code>.
             </p>
             <p className="hint">Keep the Tailscale app connected on the phone while you play. The computer needs to stay on and awake.</p>
           </details>

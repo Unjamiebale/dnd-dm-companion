@@ -516,3 +516,18 @@ describe('AI Bot DM loop', () => {
     clearLog(c.id)
   })
 })
+
+describe('home copy over plain http', () => {
+  it('makes ids even where crypto.randomUUID is missing', async () => {
+    const was = crypto.randomUUID
+    Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: undefined })
+    try {
+      await import('../polyfills')
+      const id = crypto.randomUUID()
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+      expect(crypto.randomUUID()).not.toBe(id)
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: was })
+    }
+  })
+})
