@@ -5,6 +5,8 @@ import { RulesText } from '../components/RulesText'
 import { SaveToCampaign } from '../components/SaveToCampaign'
 import { StatBlock } from '../components/StatBlock'
 import { TopBar } from '../components/TopBar'
+import { IconCredit, RefIcon } from '../components/RefIcon'
+import { CONDITION_TONE, RULES_TONE, itemTone, monsterTone, spellTone } from '../srd/icons'
 import { setDraft } from '../data/draft'
 import { saveEntity } from '../data/store'
 import { type RefSection, href, navigate } from '../router'
@@ -114,14 +116,20 @@ function RulesPage({ id }: { id: string }) {
   const next = data.sections[at + 1]?.ch === page.ch ? data.sections[at + 1] : undefined
   return (
     <>
-      <h2 className="entity-name">{page.t}</h2>
-      <p className="crumbs">{[chapter?.title, page.p].filter(Boolean).join(' › ')}</p>
+      <div className="entry-head">
+        <RefIcon section="rules" id={page.id} tone={RULES_TONE} big />
+        <div>
+          <h2 className="entity-name">{page.t}</h2>
+          <p className="crumbs">{[chapter?.title, page.p].filter(Boolean).join(' › ')}</p>
+        </div>
+      </div>
       <RulesDoc text={page.x} label={page.t} />
       <nav className="page-nav" aria-label="More in this chapter">
         {prev ? <a href={href({ name: 'refItem', section: 'rules', id: prev.id })}>‹ {prev.t}</a> : <span />}
         {next ? <a href={href({ name: 'refItem', section: 'rules', id: next.id })}>{next.t} ›</a> : <span />}
       </nav>
       <p className="source-note">Source: {page.src ? sourceName(page.src, index) : 'System Reference Document 5.2.1'}</p>
+      <IconCredit section="rules" id={page.id} />
     </>
   )
 }
@@ -150,7 +158,10 @@ function EntryPage({ section, id }: { section: 'monsters' | 'spells' | 'items' |
       {data && !entry && <p className="empty">Not found.</p>}
       {entry && (
         <>
-          <h2 className="entity-name">{entry.name}</h2>
+          <div className="entry-head">
+            <RefIcon section={section} id={entry.id} tone={toneOf(section, entry)} big />
+            <h2 className="entity-name">{entry.name}</h2>
+          </div>
           {section === 'monsters' && (
             <>
               <StatBlock m={entry as SrdMonster} />
@@ -167,8 +178,16 @@ function EntryPage({ section, id }: { section: 'monsters' | 'spells' | 'items' |
           {section === 'items' && <ItemCard i={entry as SrdItem} />}
           <p className="hint">Tap any dice or bonus to roll it.</p>
           {section !== 'conditions' && <p className="source-note">Source: {src ? sourceName(src, index) : 'System Reference Document 5.2'}</p>}
+          <IconCredit section={section} id={entry.id} />
         </>
       )}
     </>
   )
+}
+
+function toneOf(section: 'monsters' | 'spells' | 'items' | 'conditions', entry: SrdMonster | SrdSpell | SrdItem | { id: string }): string {
+  if (section === 'monsters') return monsterTone((entry as SrdMonster).type)
+  if (section === 'spells') return spellTone((entry as SrdSpell).school)
+  if (section === 'items') return itemTone((entry as SrdItem).rarity)
+  return CONDITION_TONE
 }

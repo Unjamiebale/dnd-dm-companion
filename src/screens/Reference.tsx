@@ -4,6 +4,8 @@ import { type RefSection, REF_SECTIONS, href } from '../router'
 import { type LibraryIndex, SECTION_LABELS, crLabel, sourceName, spellLevelLabel, useLibrary, useLibraryIndex, useRules, useSrd } from '../srd/srd'
 import { type Filters, filters } from '../tools/refFilters'
 import { RulesAsk } from './RulesAsk'
+import { RefIcon } from '../components/RefIcon'
+import { CONDITION_TONE, RULES_TONE, itemTone, monsterTone, spellTone } from '../srd/icons'
 
 /** How many rows to draw at first; long lists grow with "Show more". */
 const PAGE = 150
@@ -12,6 +14,8 @@ interface Row {
   id: string
   name: string
   sub: string
+  /** The colour of the picture's tile */
+  tone: string
 }
 
 /** "official" means the Wizards of the Coast SRDs (5.2, and 5.1 for older entries). */
@@ -37,7 +41,7 @@ function useRows(section: RefSection, f: Filters) {
         if (!rules.data) return null
         const chapter = new Map(rules.data.chapters.map((c) => [c.id, c.title]))
         const list = rules.data.sections.filter((s) => (!f.ch || s.ch === f.ch) && srcOk(f, s.src))
-        const row = (s: (typeof list)[number]) => ({ id: s.id, name: s.t, sub: [chapter.get(s.ch), s.p].filter(Boolean).join(' › ') + srcNote(s.src, index) })
+        const row = (s: (typeof list)[number]) => ({ id: s.id, name: s.t, tone: RULES_TONE, sub: [chapter.get(s.ch), s.p].filter(Boolean).join(' › ') + srcNote(s.src, index) })
         if (!q) return list.map(row)
         // Titles first, then pages that mention the words.
         const words = q.split(/\s+/).filter((w) => w.length > 1)
@@ -49,21 +53,21 @@ function useRows(section: RefSection, f: Filters) {
         return (
           monsters.data
             ?.filter((m) => match(m.name) && (!f.cr || crLabel(m.cr) === f.cr) && (!f.type || m.type === f.type) && srcOk(f, m.src))
-            .map((m) => ({ id: m.id, name: m.name, sub: `CR ${crLabel(m.cr)} · ${m.size} ${m.type}${m.ed ? ' · 2014 rules' : ''}${srcNote(m.src, index)}` })) ?? null
+            .map((m) => ({ id: m.id, name: m.name, tone: monsterTone(m.type), sub: `CR ${crLabel(m.cr)} · ${m.size} ${m.type}${m.ed ? ' · 2014 rules' : ''}${srcNote(m.src, index)}` })) ?? null
         )
       case 'spells':
         return (
           spells.data
             ?.filter((s) => match(s.name) && (!f.level || String(s.level) === f.level) && (!f.cls || s.classes.includes(f.cls)) && srcOk(f, s.src))
-            .map((s) => ({ id: s.id, name: s.name, sub: `${spellLevelLabel(s.level)} ${s.school.toLowerCase()}${s.conc ? ' · C' : ''}${s.ritual ? ' · R' : ''}${srcNote(s.src, index)}` })) ?? null
+            .map((s) => ({ id: s.id, name: s.name, tone: spellTone(s.school), sub: `${spellLevelLabel(s.level)} ${s.school.toLowerCase()}${s.conc ? ' · C' : ''}${s.ritual ? ' · R' : ''}${srcNote(s.src, index)}` })) ?? null
         )
       case 'conditions':
-        return conditions.data?.filter((c) => match(c.name)).map((c) => ({ id: c.id, name: c.name, sub: '' })) ?? null
+        return conditions.data?.filter((c) => match(c.name)).map((c) => ({ id: c.id, name: c.name, sub: '', tone: CONDITION_TONE })) ?? null
       case 'items':
         return (
           items.data
             ?.filter((i) => match(i.name) && (!f.rarity || i.rarity.toLowerCase().startsWith(f.rarity.toLowerCase())) && srcOk(f, i.src))
-            .map((i) => ({ id: i.id, name: i.name, sub: `${i.rarity}${i.attune ? ' · attunement' : ''}${srcNote(i.src, index)}` })) ?? null
+            .map((i) => ({ id: i.id, name: i.name, tone: itemTone(i.rarity), sub: `${i.rarity}${i.attune ? ' · attunement' : ''}${srcNote(i.src, index)}` })) ?? null
         )
       case 'ask':
         return []
@@ -184,6 +188,7 @@ export function Reference({ section }: { section: RefSection }) {
                   {rows.slice(0, limit).map((r) => (
                     <li key={r.id}>
                       <a className="row" href={href({ name: 'refItem', section, id: r.id })}>
+                        <RefIcon section={section} id={r.id} tone={r.tone} />
                         <span className="row-main">
                           <span className="row-title">{r.name}</span>
                           {r.sub && <span className="row-sub">{r.sub}</span>}

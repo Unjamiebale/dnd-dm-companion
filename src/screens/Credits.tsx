@@ -1,8 +1,10 @@
 import { TopBar } from '../components/TopBar'
 import { useLibraryIndex } from '../srd/srd'
+import { useRefIcons } from '../srd/icons'
 
 export function Credits() {
   const index = useLibraryIndex().data
+  const icons = useRefIcons()
   return (
     <>
       <TopBar back={{ name: 'home' }} title="Credits" />
@@ -132,6 +134,14 @@ SOFTWARE.`}
         <p className="muted">
           The scripted Bot DM’s oracle, events, places, rumours, random fights and rules summaries are original to this app (the rules summaries are written in our own words from SRD 5.2). Claude AI mode uses the Anthropic TypeScript SDK
           (Apache License 2.0) with your own API key, which stays on this phone. Scanned character sheets are sent only to the AI you chose (Claude, or your own computer) and are not kept.
+        </p>
+
+        <h2>Reference pictures</h2>
+        <p className="muted">
+          The pictures in the reference are icons from <a href="https://game-icons.net">game-icons.net</a>, under the{' '}
+          <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a> licence. Icons made by{' '}
+          {icons ? icons.authors.join(', ') : 'Lorc, Delapouite and others'}. The app picks one for each entry; each entry’s page names its
+          icon and who made it.
         </p>
 
         <h2>Reading character sheets offline</h2>
