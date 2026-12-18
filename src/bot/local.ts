@@ -8,19 +8,62 @@ import type { ToolCall } from './types'
  * anything else with an OpenAI-style /v1/chat/completions endpoint).
  */
 
-/** "my-pc.tail1234.ts.net" → "https://my-pc.tail1234.ts.net/v1" */
+/** A computer on the home network (or this device), as opposed to somewhere on the internet. */
+export function onHomeNetwork(host: string): 'loopback' | 'local' | null {
+  const h = host.toLowerCase().replace(/^\[|\]$/g, '')
+  if (h === 'localhost' || h.endsWith('.localhost') || h === '::1' || /^127\./.test(h)) return 'loopback'
+  if (h.endsWith('.local')) return 'local'
+  const ip = h.split('.').map(Number)
+  if (ip.length === 4 && ip.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
+    const [a, b] = ip
+    if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127)) return 'local'
+    return null
+  }
+  if (/^f[cd][0-9a-f]{2}:/.test(h) || /^fe[89ab][0-9a-f]:/.test(h)) return 'local'
+  return null
+}
+
+const hostOf = (u: string) => u.replace(/^[a-z]+:\/\//i, '').split(/[/?#]/)[0].replace(/:\d+$/, '')
+
+/**
+ * "my-pc.tail1234.ts.net" → "https://my-pc.tail1234.ts.net/v1";
+ * "192.168.1.20:11434" → "http://192.168.1.20:11434/v1" (Ollama and LM Studio speak plain http at home).
+ */
 export function baseUrl(input: string): string {
   let u = input.trim().replace(/\/+$/, '')
   if (!u) return ''
-  if (!/^https?:\/\//i.test(u)) u = `https://${u}`
+  if (!/^https?:\/\//i.test(u)) u = `${onHomeNetwork(hostOf(u)) ? 'http' : 'https'}://${u}`
   if (!/\/v1$/.test(u)) u = `${u}/v1`
   return u
 }
 
-/** Safari blocks plain http:// calls from an https:// page (except to this phone itself). */
-export function blockedAsMixedContent(url: string, pageProtocol = typeof location === 'undefined' ? 'https:' : location.protocol): boolean {
+const pageIsHttps = () => typeof location === 'undefined' || location.protocol === 'https:'
+
+/** A plain http:// call from this https:// app, which browsers block unless they make an exception. */
+export function blockedAsMixedContent(url: string, pageProtocol = pageIsHttps() ? 'https:' : 'http:'): boolean {
   if (pageProtocol !== 'https:' || !/^http:\/\//i.test(url)) return false
-  return !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(url)
+  return onHomeNetwork(hostOf(url)) !== 'loopback'
+}
+
+/** What to tell the player when the browser refused an http:// address. */
+export function mixedContentHelp(url: string): string {
+  if (onHomeNetwork(hostOf(url)))
+    return (
+      'The browser blocked the plain http:// address. Chrome or Edge (on Android or a computer) can reach it: tap Allow when it asks about ' +
+      'devices on your local network, or allow it under the padlock in the address bar. Safari, and every browser on iPhone and iPad, ' +
+      'won’t: use the https:// Tailscale address instead (see the setup steps in Bot DM settings).'
+    )
+  return 'The browser blocks plain http:// internet addresses from this app. Use an https:// address, or the computer’s home-network address such as http://192.168.1.20:11434.'
+}
+
+/**
+ * fetch() that may reach an http:// model server on the home network from this https:// app. Chrome and
+ * Edge allow it when told the target is local (and the player allows local network access); other
+ * browsers ignore the hint and block it as before.
+ */
+export function localFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const space = /^http:\/\//i.test(url) && pageIsHttps() ? onHomeNetwork(hostOf(url)) : null
+  return fetch(url, space ? ({ ...init, targetAddressSpace: space } as RequestInit) : init)
 }
 
 interface OaMessage {
@@ -56,7 +99,7 @@ const noTools = new Set<string>()
 
 function explain(err: unknown, url: string): Error {
   const msg = err instanceof Error ? err.message : String(err)
-  if (blockedAsMixedContent(url)) return new Error('Safari blocks plain http:// addresses from this app. Use an https:// address (see the setup steps in Bot DM settings).')
+  if (blockedAsMixedContent(url)) return new Error(mixedContentHelp(url))
   if (err instanceof TypeError) {
     return new Error(`Couldn’t reach ${url}. Check the computer is on, the model server is running, the phone is on Tailscale (or the same network), and the server allows this app (see setup steps).`)
   }
@@ -89,7 +132,7 @@ export async function localReply(opts: { url: string; model: string; system: str
   }
   let res: Response
   try {
-    res = await fetch(`${base}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    res = await localFetch(`${base}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   } catch (err) {
     throw explain(err, base)
   }
@@ -117,7 +160,7 @@ export async function listLocalModels(url: string): Promise<string[]> {
   const base = baseUrl(url)
   let res: Response
   try {
-    res = await fetch(`${base}/models`)
+    res = await localFetch(`${base}/models`)
   } catch (err) {
     throw explain(err, base)
   }
@@ -134,7 +177,7 @@ export async function localSummary(opts: { url: string; model: string; system: s
   ]
   let res: Response
   try {
-    res = await fetch(`${base}/chat/completions`, {
+    res = await localFetch(`${base}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: opts.model, messages: toOpenAiMessages(opts.system, turns), stream: false }),

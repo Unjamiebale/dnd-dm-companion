@@ -112,14 +112,17 @@ export function BotSettings() {
                 inputMode="url"
                 autoCapitalize="off"
                 spellCheck={false}
-                placeholder="https://my-pc.tail1234.ts.net"
+                placeholder="192.168.1.20:11434 or my-pc.tail1234.ts.net"
                 value={s.localUrl}
                 onChange={(e) => set({ localUrl: e.target.value })}
               />
             </label>
             {url && <p className="hint">The app will call {url}/chat/completions</p>}
             {blockedAsMixedContent(url) && (
-              <p className="notice error">Safari blocks http:// addresses from this app. Use an https:// address; the steps below show how.</p>
+              <p className="hint">
+                A plain http:// address works in Chrome or Edge on Android or a computer (tap Allow when it asks about your local network). Safari,
+                and every browser on iPhone and iPad, blocks it: use the https:// Tailscale address there.
+              </p>
             )}
             <button
               type="button"
@@ -145,10 +148,10 @@ export function BotSettings() {
                   ))}
                 </select>
               ) : (
-                <input autoCapitalize="off" spellCheck={false} placeholder="e.g. qwen2.5:7b" value={s.localModel} onChange={(e) => set({ localModel: e.target.value.trim() })} />
+                <input autoCapitalize="off" spellCheck={false} placeholder="e.g. qwen3-vl:2b" value={s.localModel} onChange={(e) => set({ localModel: e.target.value.trim() })} />
               )}
             </label>
-            <p className="hint">Pick a model that supports tool calling (for example Qwen 2.5 or Llama 3.1), so it can roll dice and run fights in the app.</p>
+            <p className="hint">Pick a model that supports tool calling, so it can roll dice and run fights in the app. Qwen3-VL (for example qwen3-vl:2b, or qwen3-vl:4b if the computer can manage it) also reads photos of character sheets.</p>
           </section>
         )}
 
@@ -158,12 +161,13 @@ export function BotSettings() {
           <details className="card fold">
             <summary>How to set up a local AI (one time)</summary>
             <p>
-              This app is served over https, and Safari won’t let an https page talk to a plain http:// address. The easy fix is{' '}
-              <strong>Tailscale</strong> (free), which gives your computer a private https address that works from your phone.
+              This app is served over https. Chrome and Edge (Android or a computer) can talk to the computer’s plain http:// address once you allow
+              it; Safari, and every browser on iPhone and iPad, can’t. For those, <strong>Tailscale</strong> (free) gives your computer a private
+              https address. Do steps 1 and 2, then step 3 <em>or</em> step 4.
             </p>
             <h3>1. Install a model server on the computer</h3>
             <p>
-              Install <strong>Ollama</strong> from ollama.com. Open a terminal and download a model, for example: <code>ollama pull qwen2.5:7b</code>
+              Install <strong>Ollama</strong> from ollama.com. Open a terminal and download a model, for example: <code>ollama pull qwen3-vl:2b</code>
             </p>
             <h3>2. Let this app talk to it</h3>
             <p>
@@ -178,7 +182,19 @@ export function BotSettings() {
                 <code>OLLAMA_HOST</code> = <code>0.0.0.0</code>
               </li>
             </ul>
-            <h3>3. Give it an https address with Tailscale</h3>
+            <h3>3. Chrome or Edge: use the plain http:// address</h3>
+            <ol>
+              <li>
+                On the computer, run <code>ipconfig</code> (Windows) and note the IPv4 address, such as <code>192.168.1.20</code>. If Windows asks
+                whether Ollama may use private networks, say yes.
+              </li>
+              <li>
+                Type <code>192.168.1.20:11434</code> (with your number) in the address box above and tap <strong>Connect and find models</strong>.
+              </li>
+              <li>When the browser asks to let this site find and connect to devices on your local network, tap Allow.</li>
+            </ol>
+            <p className="hint">The phone needs to be on the same Wi-Fi as the computer.</p>
+            <h3>4. iPhone, iPad or Safari: give it an https address with Tailscale</h3>
             <ol>
               <li>Install Tailscale on the computer and on this iPhone, and sign in to the same account on both.</li>
               <li>In the Tailscale admin console, under DNS, turn on MagicDNS and HTTPS Certificates.</li>
@@ -192,8 +208,8 @@ export function BotSettings() {
             </ol>
             <h3>Using LM Studio instead</h3>
             <p>
-              In LM Studio’s Developer tab, start the server and turn on <strong>Enable CORS</strong>. It listens on port 1234, so run{' '}
-              <code>tailscale serve --bg 1234</code> instead.
+              In LM Studio’s Developer tab, start the server and turn on <strong>Enable CORS</strong>. It listens on port 1234, so use{' '}
+              <code>192.168.1.20:1234</code>, or run <code>tailscale serve --bg 1234</code> instead.
             </p>
             <p className="hint">Keep the Tailscale app connected on the phone while you play. The computer needs to stay on and awake.</p>
           </details>

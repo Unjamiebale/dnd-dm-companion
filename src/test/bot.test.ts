@@ -10,7 +10,7 @@ import { toClaudeMessages } from '../bot/claude'
 import { tableState } from '../bot/context'
 import { advance, begin, resolveCheck, say } from '../bot/engine'
 import { awaitingReply, OPENING, pendingCalls, toTurns } from '../bot/history'
-import { baseUrl, blockedAsMixedContent, toOpenAiMessages } from '../bot/local'
+import { baseUrl, blockedAsMixedContent, localFetch, mixedContentHelp, onHomeNetwork, toOpenAiMessages } from '../bot/local'
 import { currentChoices, matchChoice, scriptedReply } from '../bot/scripted'
 import { DEFAULT_SETTINGS, botSettings, clearLog, getLog, modeReady } from '../bot/store'
 import { TOOLS, checkOutcome, checkTargets, runTool, sheetBonus } from '../bot/tools'
@@ -146,10 +146,45 @@ describe('local AI address', () => {
     expect(baseUrl('http://192.168.1.5:11434/v1')).toBe('http://192.168.1.5:11434/v1')
   })
 
-  it('warns that Safari blocks http from the https app', () => {
+  it('uses plain http for home-network addresses typed without one', () => {
+    expect(baseUrl('192.168.1.20:11434')).toBe('http://192.168.1.20:11434/v1')
+    expect(baseUrl('10.0.0.4:1234/')).toBe('http://10.0.0.4:1234/v1')
+    expect(baseUrl('my-pc.local:11434')).toBe('http://my-pc.local:11434/v1')
+    expect(baseUrl('localhost:11434')).toBe('http://localhost:11434/v1')
+    expect(baseUrl('ollama.example.com')).toBe('https://ollama.example.com/v1')
+  })
+
+  it('knows which addresses are at home', () => {
+    expect(onHomeNetwork('192.168.0.9')).toBe('local')
+    expect(onHomeNetwork('172.20.1.1')).toBe('local')
+    expect(onHomeNetwork('172.32.1.1')).toBeNull()
+    expect(onHomeNetwork('100.101.1.2')).toBe('local')
+    expect(onHomeNetwork('127.0.0.1')).toBe('loopback')
+    expect(onHomeNetwork('[::1]')).toBe('loopback')
+    expect(onHomeNetwork('8.8.8.8')).toBeNull()
+    expect(onHomeNetwork('pc.ts.net')).toBeNull()
+  })
+
+  it('spots http calls the browser may block, and says what to do', () => {
     expect(blockedAsMixedContent('http://192.168.1.5:11434/v1', 'https:')).toBe(true)
     expect(blockedAsMixedContent('https://pc.ts.net/v1', 'https:')).toBe(false)
     expect(blockedAsMixedContent('http://localhost:11434/v1', 'https:')).toBe(false)
+    expect(mixedContentHelp('http://192.168.1.5:11434/v1')).toMatch(/Chrome or Edge.*Allow.*Tailscale/s)
+    expect(mixedContentHelp('http://pc.example.com/v1')).toMatch(/https:\/\//)
+  })
+
+  it('tells Chrome an http server is on the home network', async () => {
+    const seen: RequestInit[] = []
+    const was = { fetch: globalThis.fetch, location: (globalThis as { location?: unknown }).location }
+    Object.assign(globalThis, { location: { protocol: 'https:' }, fetch: async (_u: string, init: RequestInit) => (seen.push(init), new Response('{}')) })
+    try {
+      await localFetch('http://192.168.1.5:11434/v1/models')
+      await localFetch('http://localhost:11434/v1/models')
+      await localFetch('https://pc.ts.net/v1/models')
+    } finally {
+      Object.assign(globalThis, was)
+    }
+    expect(seen.map((i) => (i as { targetAddressSpace?: string }).targetAddressSpace)).toEqual(['local', 'loopback', undefined])
   })
 
   it('says what each mode still needs', () => {

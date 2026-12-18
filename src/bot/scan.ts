@@ -1,7 +1,7 @@
 import { cleanActions, cleanFields } from '../data/backup'
 import { ABILITY_NAMES, SKILLS } from '../data/character'
 import { ACTION_TIMES, type FieldValue, type InventoryItem } from '../data/types'
-import { baseUrl, blockedAsMixedContent } from './local'
+import { baseUrl, blockedAsMixedContent, localFetch, mixedContentHelp } from './local'
 
 /**
  * Reading a photo or PDF of a character sheet into a new character, with the user's own Claude key
@@ -280,7 +280,7 @@ async function askLocal(base: string, model: string, prompt: string, images: { m
     },
   ]
   const post = (withFormat: boolean) =>
-    fetch(`${base}/chat/completions`, {
+    localFetch(`${base}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -302,7 +302,7 @@ async function askLocal(base: string, model: string, prompt: string, images: { m
     }
   } catch (err) {
     if (err instanceof NoPictures) throw err
-    if (blockedAsMixedContent(base)) throw new Error('Safari blocks plain http:// addresses from this app. Use an https:// address (see the setup steps in Bot DM settings).')
+    if (blockedAsMixedContent(base)) throw new Error(mixedContentHelp(base))
     throw new Error(`Couldn’t reach the local AI at ${base}. Check it is running and the address in Bot DM settings.`)
   }
   if (!res.ok) {
